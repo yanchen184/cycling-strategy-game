@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import styled from 'styled-components';
 
 // Import game constants
@@ -61,6 +61,10 @@ const InfoValue = styled.div`
 const GameAreaContainer = styled.div`
   display: flex;
   gap: 20px;
+
+  @media (max-width: 600px) {
+    flex-direction: column-reverse;
+  }
 `;
 
 const TrackContainer = styled.div`
@@ -235,17 +239,6 @@ const getTrackDisplayName = (trackType) => {
 };
 
 /**
- * Calculate position percentage for visual representation
- * @param {number} position - Player's current position
- * @param {number} trackLength - Total length of the track
- * @returns {number} - Percentage (0-100) for CSS positioning
- */
-const calculatePositionPercentage = (position, trackLength) => {
-  const percentage = (position / trackLength) * 100;
-  return Math.min(Math.max(percentage, 0), 100); // Ensure value is between 0-100
-};
-
-/**
  * Get a color for a player based on their ID
  * @param {number} playerId - Player's ID
  * @returns {string} - CSS color value
@@ -264,9 +257,14 @@ const getPlayerColor = (playerId) => {
 const GameBoard = ({ onStateChange, gameConfig }) => {
   const dispatch = useDispatch();
   
-  // Get game state from Redux
-  const gameState = useSelector(state => state);
-  const { players, track, weather, currentTurn, activePlayerId, gameLog } = gameState;
+  const { players, track, weather, currentTurn, activePlayerId, gameLog } = useSelector(state => ({
+    players: state.players,
+    track: state.track,
+    weather: state.weather,
+    currentTurn: state.currentTurn,
+    activePlayerId: state.activePlayerId,
+    gameLog: state.gameLog
+  }), shallowEqual);
   
   // Local state for UI
   const [selectedAction, setSelectedAction] = useState(null);
@@ -274,23 +272,19 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   // Get current active player
   const activePlayer = players.find(player => player.id === activePlayerId);
   
-  // Initialize the game
+  const trackType = gameConfig.trackType || 'standard';
+
   useEffect(() => {
-    // Generate track based on game configuration
-    const trackType = gameConfig.trackType || 'standard';
-    const newTrack = generateTrack(trackType);
-    dispatch(setTrack(newTrack));
-    
-    // Set random weather condition
+    dispatch(setTrack(generateTrack(trackType)));
     const weatherOptions = Object.values(WEATHER_CONDITIONS);
-    const randomWeather = weatherOptions[Math.floor(Math.random() * weatherOptions.length)];
-    dispatch(setWeather(randomWeather));
-    
-    // Set the first player as active
+    dispatch(setWeather(weatherOptions[Math.floor(Math.random() * weatherOptions.length)]));
+  }, [dispatch, trackType]);
+
+  useEffect(() => {
     if (players.length > 0 && !activePlayerId) {
       dispatch(setActivePlayer(players[0].id));
     }
-  }, [dispatch, gameConfig, players, activePlayerId]);
+  }, [dispatch, players, activePlayerId]);
   
   /**
    * Handle player action selection
@@ -330,10 +324,13 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
     const actionName = getActionName(selectedAction);
     dispatch(addGameLog(`玩家 ${activePlayer.id} 使用了 ${actionName}，移動了 ${moveDistance.toFixed(1)} 格，耐力變化 ${energyChange > 0 ? '+' : ''}${energyChange.toFixed(0)}%`));
     
-    // Check if player has finished the race
     if (newPosition >= track.length) {
       dispatch(addGameLog(`玩家 ${activePlayer.id} 到達了終點！`));
-      checkGameEnd();
+      endGame(players.map(player => (
+        player.id === activePlayer.id
+          ? { ...player, position: newPosition, energy: newEnergy }
+          : player
+      )));
     } else {
       // Move to next player or next turn
       moveToNextPlayer();
@@ -465,24 +462,10 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   };
   
   /**
-   * Check if the game should end
-   */
-  const checkGameEnd = () => {
-    // Count finished players
-    const finishedPlayers = players.filter(player => player.position >= track.length).length;
-    
-    // If all players have finished or we've played too many turns
-    if (finishedPlayers === players.length || currentTurn > 50) {
-      endGame();
-    }
-  };
-  
-  /**
    * End the game and transition to results screen
    */
-  const endGame = () => {
-    // Sort players by position (descending)
-    const results = [...players].sort((a, b) => b.position - a.position);
+  const endGame = (finalPlayers) => {
+    const results = [...finalPlayers].sort((a, b) => b.position - a.position);
     
     // Transition to game over screen with results
     onStateChange(GAME_STATES.GAME_OVER, {
@@ -512,7 +495,7 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
    * Force end the game (for debugging or if stuck)
    */
   const handleForceEndGame = () => {
-    endGame();
+    endGame(players);
   };
   
   // If track or players are not initialized, show loading

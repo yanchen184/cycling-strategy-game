@@ -84,25 +84,33 @@ test('[RB-05] 強制結束時依位置排名', () => {
   expect(config.results.map((p) => p.id)).toEqual([2, 1]);
 });
 
-test('[RB-06] 缺口：有人到終點後比賽卡住', () => {
-  const { store, onStateChange } = startRace([player(1, { position: 19.5 }), player(2)]);
+test('[RB-06] 第一位到終點的玩家立即獲勝，比賽結束並依位置排名', () => {
+  const { onStateChange } = startRace([player(1, { position: 19.5 }), player(2, { position: 3 })]);
   act('短衝');
-  expect(screen.getByText('玩家 1 到達了終點！')).toBeInTheDocument();
-  expect(store.getState().activePlayerId).toBe(1);
-  ['短衝', '保存體力', '借力', '攻擊', '恢復', '執行動作'].forEach((name) => {
-    expect(screen.getByRole('button', { name })).toBeDisabled();
-  });
-  expect(onStateChange).not.toHaveBeenCalled();
+  expect(onStateChange).toHaveBeenCalledTimes(1);
+  const [state, config] = onStateChange.mock.calls[0];
+  expect(state).toBe(GAME_STATES.GAME_OVER);
+  expect(config.turns).toBe(1);
+  expect(config.results.map((p) => [p.id, p.position])).toEqual([[1, 20], [2, 3]]);
+  expect(config.results[0].energy).toBe(80);
 });
 
-test('[RB-07] 缺口：每次行動都會換賽道與天氣', () => {
+test('[RB-06] 尚未有人到終點時比賽繼續', () => {
+  const { onStateChange, store } = startRace([player(1, { position: 18 }), player(2)]);
+  act('短衝');
+  expect(onStateChange).not.toHaveBeenCalled();
+  expect(store.getState().activePlayerId).toBe(2);
+});
+
+test('[RB-07] 整場比賽的賽道與天氣在開賽時決定，行動後不變', () => {
   const { store } = startRace([player(1), player(2)]);
-  expect(store.getState().weather.name).toBe('晴朗');
-  expect(store.getState().track[5].type).toBe(SEGMENT_TYPES.FLAT);
+  const { track, weather } = store.getState();
+  expect(weather.name).toBe('晴朗');
   random.mockReturnValue(0.99);
   act('攻擊');
-  expect(store.getState().weather.name).toBe('酷熱');
-  expect(store.getState().track[5].type).toBe(SEGMENT_TYPES.SPRINT);
+  act('攻擊');
+  expect(store.getState().weather).toBe(weather);
+  expect(store.getState().track).toBe(track);
 });
 
 test('[RB-08] 缺口：能量為 0 仍可短衝，距離不變', () => {

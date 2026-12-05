@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
 import styled from 'styled-components';
+import { resetGame, setPlayers } from '../store/actions';
 
 // Import constants
 import { GAME_STATES, CHARACTER_TYPES } from '../utils/constants';
@@ -138,6 +140,7 @@ const AbilityName = styled.span`
  * @param {Object} props.gameConfig - Game configuration options
  */
 const CharacterSelection = ({ onStateChange, gameConfig }) => {
+  const dispatch = useDispatch();
   // Track selected characters for each player
   const [selectedCharacters, setSelectedCharacters] = useState({});
   const [currentPlayer, setCurrentPlayer] = useState(1);
@@ -177,8 +180,9 @@ const CharacterSelection = ({ onStateChange, gameConfig }) => {
         cards: [] // Cards will be dealt at game start
       }));
       
-      // Start the game with selected characters
-      onStateChange(GAME_STATES.GAME_BOARD, { players });
+      dispatch(resetGame());
+      dispatch(setPlayers(players));
+      onStateChange(GAME_STATES.GAME_BOARD);
     }
   };
   
