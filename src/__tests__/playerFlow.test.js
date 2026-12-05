@@ -82,7 +82,8 @@ test('[PF-05] 從主選單走完一局：先到終點者排第一，結果頁可
     click('開始遊戲');
     selectTwoPlayers();
     for (let i = 0; i < 60 && !screen.queryByText('比賽結束'); i += 1) {
-      click('短衝');
+      const sprint = screen.getByRole('button', { name: '短衝' });
+      click(sprint.disabled ? '恢復' : '短衝');
       click('執行動作');
     }
     expect(screen.getByText('比賽結束')).toBeInTheDocument();

@@ -113,16 +113,50 @@ test('[RB-07] 整場比賽的賽道與天氣在開賽時決定，行動後不變
   expect(store.getState().track).toBe(track);
 });
 
-test('[RB-08] 缺口：能量為 0 仍可短衝，距離不變', () => {
+const UPHILL_WINDY = 0.6;
+const button = (name) => screen.getByRole('button', { name });
+
+test('[RB-08] 能量 0 時只能恢復', () => {
   const { store } = startRace([player(1, { energy: 0 }), player(2)]);
+  ['短衝', '保存體力', '借力', '攻擊'].forEach((name) => expect(button(name)).toBeDisabled());
+  expect(button('恢復')).toBeEnabled();
   act('短衝');
-  expect(store.getState().players[0]).toMatchObject({ energy: 0 });
-  expect(store.getState().players[0].position).toBeCloseTo(1.65);
+  expect(store.getState()).toMatchObject({ activePlayerId: 1 });
+  expect(store.getState().players[0]).toMatchObject({ position: 0, energy: 0 });
+  act('恢復');
+  expect(store.getState().players[0].energy).toBeCloseTo(16.5);
 });
 
-test('[RB-09] 缺口：酷熱時恢復的能量比晴天多', () => {
-  random.mockReturnValue(0.99);
+test('[RB-08] 能量不足付消耗的行動不能選，剛好足夠可以選', () => {
+  const { store } = startRace([player(1, { energy: 15 }), player(2)]);
+  expect(button('短衝')).toBeDisabled();
+  expect(button('攻擊')).toBeEnabled();
+  act('攻擊');
+  expect(store.getState().players[0]).toMatchObject({ energy: 0 });
+});
+
+test.each([['晴天', FLAT_SUNNY], ['酷熱', 0.99]])('[RB-09] %s時恢復的能量相同', (_, rand) => {
+  random.mockReturnValue(rand);
   const { store } = startRace([player(1, { energy: 50 }), player(2)]);
   act('恢復');
-  expect(store.getState().players[0].energy).toBeCloseTo(73.1);
+  expect(store.getState().players[0].energy).toBeCloseTo(66.5);
+});
+
+test('[RB-09] 酷熱放大消耗', () => {
+  random.mockReturnValue(0.99);
+  const { store } = startRace([player(1), player(2)]);
+  act('短衝');
+  expect(store.getState().players[0].energy).toBeCloseTo(72);
+});
+
+test('[RB-09] 爬坡型在大風上坡：短衝消耗減少，恢復不受路段與天氣影響', () => {
+  random.mockReturnValue(UPHILL_WINDY);
+  const climber = (id) => player(id, { character: CHARACTER_TYPES.CLIMBER, position: 1, energy: 50 });
+  const { store } = startRace([climber(1), climber(2)]);
+  expect(store.getState().weather.name).toBe('大風');
+  expect(store.getState().track[1].type).toBe(SEGMENT_TYPES.UPHILL);
+  act('短衝');
+  expect(store.getState().players[0].energy).toBeCloseTo(50 - 20 * 1.4 * 1.3 * 0.8);
+  act('恢復');
+  expect(store.getState().players[1].energy).toBeCloseTo(65);
 });

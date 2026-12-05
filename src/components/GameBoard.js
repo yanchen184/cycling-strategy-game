@@ -297,20 +297,17 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   /**
    * Execute the selected player action
    */
+  const effectsFor = (action, player) => {
+    const segment = track[Math.floor(player.position)] || track[0];
+    return calculateActionEffects(action, player, segment, weather);
+  };
+
+  const canAfford = (action, player) => player.energy + effectsFor(action, player).energyChange >= 0;
+
   const handleExecuteAction = () => {
-    if (!selectedAction || !activePlayer) return;
-    
-    // Get current segment
-    const currentSegmentIndex = Math.floor(activePlayer.position);
-    const currentSegment = track[currentSegmentIndex] || track[0];
-    
-    // Calculate action effects based on segment, weather, and character
-    const { moveDistance, energyChange } = calculateActionEffects(
-      selectedAction, 
-      activePlayer, 
-      currentSegment, 
-      weather
-    );
+    if (!selectedAction || !activePlayer || !canAfford(selectedAction, activePlayer)) return;
+
+    const { moveDistance, energyChange } = effectsFor(selectedAction, activePlayer);
     
     // Update player position
     const newPosition = Math.min(activePlayer.position + moveDistance, track.length);
@@ -420,21 +417,19 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
         break;
     }
     
-    // Apply segment effects
-    moveDistance *= segmentEffects.speedModifier;
-    energyChange *= segmentEffects.energyModifier;
-    
-    // Apply weather effects
-    moveDistance *= weather.speedModifier;
-    energyChange *= weather.enduranceModifier;
-    
-    // Special character abilities (simplified for now)
+    moveDistance *= segmentEffects.speedModifier * weather.speedModifier;
+
+    // 路段與天氣的耐力修正只放大消耗，不放大恢復
+    if (energyChange < 0) {
+      energyChange *= segmentEffects.energyModifier * weather.enduranceModifier;
+    }
+
     if (player.character.id === 'SPRINTER' && action === PLAYER_ACTIONS.SPRINT) {
-      moveDistance *= 1.2; // Sprinter's special ability
-    } else if (player.character.id === 'CLIMBER' && segment.type === SEGMENT_TYPES.UPHILL) {
-      energyChange *= 0.8; // Climber's special ability
+      moveDistance *= 1.2;
+    } else if (player.character.id === 'CLIMBER' && segment.type === SEGMENT_TYPES.UPHILL && energyChange < 0) {
+      energyChange *= 0.8;
     } else if (player.character.id === 'TIME_TRIALIST' && action === PLAYER_ACTIONS.CONSERVE) {
-      moveDistance *= 1.15; // Time trialist's special ability
+      moveDistance *= 1.15;
     }
     
     return { moveDistance, energyChange };
@@ -584,7 +579,7 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
                     <ActionButton 
                       key={action}
                       onClick={() => handleSelectAction(action)}
-                      disabled={activePlayer.position >= track.length}
+                      disabled={activePlayer.position >= track.length || !canAfford(action, activePlayer)}
                       style={{ backgroundColor: selectedAction === action ? '#2980b9' : undefined }}
                     >
                       {getActionName(action)}
