@@ -2,7 +2,7 @@
 
 ## Purpose
 
-記錄建置、部署與資料邊界。程式基準為 `5962e09`。本檔描述目前行為；名稱以「缺口」開頭的需求是已知錯誤，不是目標，修正時應改寫。
+記錄建置、部署與資料邊界。程式基準為 `f79fc89`。本檔描述目前行為；名稱以「缺口」開頭的需求是已知錯誤，不是目標，修正時應改寫。
 
 ## Requirements
 
@@ -20,19 +20,12 @@
 - **WHEN** 檢查 workflow 與 `package.json`
 - **THEN** 這三種操作都會啟動部署
 
-### Requirement: 缺口：無法建置
-目前專案 SHALL 因為缺少 `public/index.html` 而建置失敗。
+### Requirement: 依鎖檔乾淨建置
+專案 SHALL 能從 `package-lock.json` 安裝，並在 `CI=true` 下建置成功，產物可放在 `/cycling-strategy-game/` 子路徑。
 
-#### Scenario: 全新安裝後建置（指令）
-- **WHEN** 執行 `npm install` 後執行 `npm run build`
-- **THEN** 建置失敗，找不到 `index.html`
-
-### Requirement: 缺口：沒有鎖檔
-目前專案 SHALL 沒有鎖檔，安裝結果會隨時間改變。
-
-#### Scenario: 依鎖檔安裝（指令）
-- **WHEN** 執行 `npm ci`
-- **THEN** 安裝失敗
+#### Scenario: 全新副本建置（指令）
+- **WHEN** 在只含 `package.json`、`package-lock.json`、`public`、`src` 的副本執行 `npm ci` 與 `CI=true npm run build`
+- **THEN** 顯示 Compiled successfully，`build/index.html` 的資源路徑以 `/cycling-strategy-game/` 開頭
 
 ### Requirement: 缺口：沒有上線
 目前遊戲 SHALL 沒有可用的線上網址。
@@ -46,7 +39,7 @@
 | 條件 | 證據 | 狀態 |
 |---|---|---|
 | 資料邊界、部署觸發 | 讀碼與設定檔 | 符合 |
-| 無法建置、沒有鎖檔 | 2026-12-05 執行指令 | 缺口 |
-| 沒有上線 | 2026-12-05 HTTP 查詢；GitHub 部署與 Actions 紀錄都是 0 筆 | 缺口 |
+| 依鎖檔乾淨建置 | 2026-12-06 以 Node 24.11.1、npm 11.6.2 執行指令 | 符合 |
+| 沒有上線 | 2026-12-05 HTTP 查詢；本次沒有部署 | 缺口 |
 
-在副本補上 `public/index.html` 後，還要把 TypeScript 7.0.2 換成 4.9.5 才能建置。
+workflow 使用 Node 16 與 `npm install`，沒有實際執行。`npm audit --omit=dev` 回報 73 個問題，沒有處理。
