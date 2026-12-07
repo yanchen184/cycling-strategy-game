@@ -42,7 +42,7 @@
 - **THEN** 顯示 Compiled successfully，`build/index.html` 的資源路徑以 `/static/` 開頭，`build/static/js/main.*.js` 含 `https://cycling-strategy.yanchen.app`
 
 ### Requirement: 正式網址
-遊戲 SHALL 在 `https://cycling-strategy.yanchen.app/` 提供本機模式，在 `/#lobby` 提供大廳帳號模式。
+遊戲 SHALL 在 `https://cycling-strategy.yanchen.app/` 提供大廳帳號模式，在 `/#local` 提供本機模式。
 
 #### Scenario: 開啟正式網址（HTTP）
 - **WHEN** 開啟 `https://cycling-strategy.yanchen.app/`

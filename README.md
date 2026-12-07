@@ -16,8 +16,8 @@
 
 ## 在線演示
 
-- 本機模式：https://cycling-strategy.yanchen.app/
-- 遊戲王大廳帳號模式（對電腦、保存戰績）：https://cycling-strategy.yanchen.app/#lobby
+- 遊戲王大廳帳號模式（對電腦、保存戰績）：https://cycling-strategy.yanchen.app/
+- 本機模式：https://cycling-strategy.yanchen.app/#local
 
 ## 技術棧
 

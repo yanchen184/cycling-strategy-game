@@ -7,7 +7,7 @@ import LobbyAccountBar from './LobbyAccountBar';
 import LobbyRace from './LobbyRace';
 import { CYCLING_API } from './lobbyClient';
 
-const currentMode = () => (CYCLING_API && window.location.hash === '#lobby' ? 'lobby' : 'local');
+const currentMode = () => (CYCLING_API && window.location.hash !== '#local' ? 'lobby' : 'local');
 
 function ModeTabs({ mode }) {
   return (
@@ -18,7 +18,7 @@ function ModeTabs({ mode }) {
   );
 }
 
-/** 沒設定 REACT_APP_CYCLING_API 時只有本機模式，畫面與原本相同。 */
+/** 沒設定 REACT_APP_CYCLING_API 時只有本機模式，畫面與原本相同；有設定時預設大廳帳號模式，`#local` 是本機模式。 */
 export default function GameShell() {
   const [mode, setMode] = useState(currentMode);
 

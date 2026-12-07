@@ -151,11 +151,11 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
   const contextA = await browser.newContext();
   const page = await contextA.newPage();
 
-  // 1. 預設本機模式（原玩法）→ 切到大廳帳號 → 未登入 → 大廳註冊 → 回到大廳帳號模式
-  await page.goto('');
+  // 1. 本機模式（#local，原玩法）→ 切到大廳帳號 → 未登入 → 大廳註冊 → 回到大廳帳號模式
+  await page.goto('#local');
   await expect(page.getByTestId('mode-local')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('開始遊戲')).toBeVisible();
-  await shot(page, '01-local-mode-default');
+  await shot(page, '01-local-mode');
   await page.getByTestId('mode-lobby').click();
   await expect(account(page)).toHaveAttribute('data-status', 'signed-out');
   await expect(page.getByText('開始遊戲')).toHaveCount(0);
