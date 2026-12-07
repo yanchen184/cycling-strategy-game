@@ -11,5 +11,5 @@ export const API_PORT = 8797;
 export const API_ORIGIN = `http://localhost:${API_PORT}`;
 export const GAME_PORT = 3176;
 export const GAME_ORIGIN = `http://localhost:${GAME_PORT}`;
-export const GAME_BASE = `${GAME_ORIGIN}/cycling-strategy-game/`;
+export const GAME_BASE = `${GAME_ORIGIN}/`;
 export const SCREENSHOT_DIR = 'docs/screenshots/lobby-sso';

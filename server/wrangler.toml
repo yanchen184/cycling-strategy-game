@@ -1,10 +1,16 @@
 name = "cycling-api"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
+routes = [{ pattern = "cycling-strategy.yanchen.app", custom_domain = true }]
+
+[assets]
+directory = "../build"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 [vars]
 LOBBY_ORIGIN = "https://game.yanchen.app"
-ALLOWED_ORIGINS = "https://yanchen184.github.io"
+ALLOWED_ORIGINS = "https://cycling-strategy.yanchen.app"
 
 [[durable_objects.bindings]]
 name = "PLAYERS"
