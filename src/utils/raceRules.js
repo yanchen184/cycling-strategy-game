@@ -1,5 +1,5 @@
-import { PLAYER_ACTIONS, SEGMENT_TYPES } from './constants';
-import { getSegmentEffects } from './trackUtils';
+import { PLAYER_ACTIONS, SEGMENT_TYPES } from './constants.js';
+import { getSegmentEffects } from './trackUtils.js';
 
 export const AI_TURN_DELAY_MS = 600;
 export const AI_ENERGY_RESERVE = 25;
