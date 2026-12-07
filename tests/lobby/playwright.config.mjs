@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test';
-import { API_ORIGIN, API_PORT, FAKE_LOBBY_DB, GAME_BASE, GAME_ORIGIN, GAME_PORT, LOBBY_ORIGIN, LOBBY_PORT, LOBBY_PUBLIC } from './lobbyTarget.mjs';
+import { API_ORIGIN, API_PORT, GAME_BASE, GAME_ORIGIN, GAME_PORT, LOBBY_ORIGIN } from './lobbyTarget.mjs';
 
 export default defineConfig({
   testDir: '.',
   testMatch: '*.ui.mjs',
-  timeout: 600_000,
+  timeout: 1_800_000,
   workers: 1,
   reporter: 'list',
   outputDir: '../../node_modules/.cache/lobby-ui/results',
@@ -16,9 +16,10 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `node tests/lobby/fakeLobby.mjs --public "${LOBBY_PUBLIC}" --db ${FAKE_LOBBY_DB} --port ${LOBBY_PORT} --reset`,
+      command: 'node tests/lobby/startLobby.mjs',
       cwd: '../..',
       url: `${LOBBY_ORIGIN}/api/session`,
+      timeout: 120_000,
       reuseExistingServer: false,
     },
     {

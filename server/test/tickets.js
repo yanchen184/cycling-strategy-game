@@ -24,5 +24,6 @@ export const claims = (overrides = {}) => ({
   name: '阿明',
   iat: nowSeconds(),
   exp: nowSeconds() + 300,
+  jti: crypto.randomUUID(),
   ...overrides,
 });

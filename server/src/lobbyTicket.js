@@ -13,6 +13,7 @@ const JWKS_MIN_REFRESH_MS = 60 * 1000;
 const DEFAULT_NAME = '大廳玩家';
 const TICKET_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const LOBBY_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
+const TICKET_ID_MAX_LENGTH = 128;
 
 export class TicketError extends Error {
   constructor(message) {
@@ -43,7 +44,7 @@ const trimmed = (value) => (typeof value === 'string' && value.trim() !== '' ? v
 export const lobbyPlayerName = (name) => [...name].slice(0, PLAYER_NAME_MAX_LENGTH).join('');
 
 /**
- * 回傳 { id, name }；任何不符都丟出 TicketError，訊息可直接顯示給玩家。
+ * 回傳 { id, name, ticket: { id: jti, exp } }；任何不符都丟出 TicketError，訊息可直接顯示給玩家。
  * keys(refresh) 回傳大廳公鑰；refresh 為 true 時重取（大廳換鑰匙後，舊快取找不到新的 kid）。
  */
 export async function verifyTicket(ticket, { issuer, audience, keys, nowSeconds = () => Math.floor(Date.now() / 1000) }) {
@@ -87,8 +88,15 @@ export async function verifyTicket(ticket, { issuer, audience, keys, nowSeconds 
   if (typeof payload.iat === 'number' && payload.iat - CLOCK_SKEW_SECONDS > now) throw new TicketError('票證時間無效');
   if (typeof payload.sub !== 'string' || payload.sub === '') throw new TicketError('票證缺少帳號');
   if (!LOBBY_ID_PATTERN.test(payload.sub)) throw new TicketError('票證帳號格式不符');
+  if (typeof payload.jti !== 'string' || payload.jti === '' || payload.jti.length > TICKET_ID_MAX_LENGTH) {
+    throw new TicketError('票證缺少編號');
+  }
 
-  return { id: payload.sub, name: lobbyPlayerName(trimmed(payload.name) ?? DEFAULT_NAME) };
+  return {
+    id: payload.sub,
+    name: lobbyPlayerName(trimmed(payload.name) ?? DEFAULT_NAME),
+    ticket: { id: payload.jti, exp: payload.exp },
+  };
 }
 
 /**

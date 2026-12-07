@@ -1,6 +1,6 @@
 /**
- * 大廳帳號端對端實測：測試大廳（fakeLobby.mjs）＋本機服務端（localServer.mjs）＋實際遊戲頁。
- * 截圖與 roundtrip.json 寫到 SCREENSHOT_DIR。
+ * 大廳帳號端對端實測：大廳 Worker（LOBBY_DIR，wrangler dev）＋本機服務端（localServer.mjs）＋實際遊戲頁。
+ * 截圖（桌面 1280px 與手機 390px）與 roundtrip.json 寫到 SCREENSHOT_DIR。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -14,22 +14,31 @@ const ACTIONS_PATH = '/api/races/current/actions';
 const MAX_STEPS = 200;
 const ACTION_ORDER = ['SPRINT', 'ATTACK', 'DRAFT', 'CONSERVE', 'RECOVER'];
 const SPRINT_MIN_ENERGY = 45;
+const MAX_RACES_FOR_WIN = 10;
+const LOGIN_PAGE = /\/login(\.html)?(\?|$)/;
+const DESKTOP = { width: 1280, height: 900 };
+const MOBILE = { width: 390, height: 844 };
 const evidence = { run: RUN, lobby: LOBBY_ORIGIN, api: API_ORIGIN, checks: {} };
 const { checks } = evidence;
 
 mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
+/** 同一畫面各截一張桌面與手機寬度。 */
 async function shot(page, name) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SCREENSHOT_DIR}/${name}.png`, fullPage: true });
+  await page.setViewportSize(MOBILE);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SCREENSHOT_DIR}/${name}-mobile.png`, fullPage: true });
+  await page.setViewportSize(DESKTOP);
 }
 
 const account = (page) => page.getByTestId('lobby-account');
 const statsText = ({ races, finished, wins, bestTurns }) => `出賽${races}完賽${finished}勝場${wins}最快獲勝回合${bestTurns ?? '—'}`;
 
-/** 在大廳登入頁註冊；大廳只會導回 https://*.yanchen.app，所以本機停在大廳首頁，之後自行回到遊戲。 */
+/** 在大廳登入頁註冊；大廳只導回同源或已登記的 https 來源，本機遊戲頁不在其中，所以停在大廳首頁，之後自行回到遊戲。 */
 async function registerOnLobby(page, user, shotName) {
-  await expect(page).toHaveURL(/\/login\.html/);
+  await expect(page).toHaveURL(LOGIN_PAGE);
   await page.locator('#tab-register').click();
   const form = page.locator('#form-register');
   await form.locator('input[name=name]').fill(user.name);
@@ -135,7 +144,7 @@ async function raceToFinish(page, { midShot }) {
   return { race, tally };
 }
 
-test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、錯票、登出', async ({ browser }) => {
+test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、玩家獲勝、一次性票證、錯票、登出', async ({ browser }) => {
   const ming = { name: '阿明', email: `ming-${RUN}@example.test` };
   const mei = { name: '小美', email: `mei-${RUN}@example.test` };
 
@@ -200,14 +209,13 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
   };
 
   // 3. 防作弊：只接受白名單動作與開賽設定；錯誤的請求不改動服務端局面
-  const auth = await bearer(page);
   const raceId = before.race.id;
   const cheats = {
-    unknownAction: await apiCall(page, ACTIONS_PATH, { authorization: auth, method: 'POST', body: { raceId, action: 'TELEPORT' } }),
-    staleRaceId: await apiCall(page, ACTIONS_PATH, { authorization: auth, method: 'POST', body: { raceId: 'not-this-race', action: 'SPRINT' } }),
-    unknownCharacter: await apiCall(page, RACES_PATH, { authorization: auth, method: 'POST', body: { trackType: 'standard', character: 'GOD', opponents: ['SPRINTER'] } }),
+    unknownAction: await apiCall(page, ACTIONS_PATH, { authorization: await bearer(page), method: 'POST', body: { raceId, action: 'TELEPORT' } }),
+    staleRaceId: await apiCall(page, ACTIONS_PATH, { authorization: await bearer(page), method: 'POST', body: { raceId: 'not-this-race', action: 'SPRINT' } }),
+    unknownCharacter: await apiCall(page, RACES_PATH, { authorization: await bearer(page), method: 'POST', body: { trackType: 'standard', character: 'GOD', opponents: ['SPRINTER'] } }),
     tooManyOpponents: await apiCall(page, RACES_PATH, {
-      authorization: auth,
+      authorization: await bearer(page),
       method: 'POST',
       body: { trackType: 'standard', character: 'SPRINTER', opponents: ['SPRINTER', 'SPRINTER', 'SPRINTER', 'SPRINTER'] },
     }),
@@ -231,10 +239,9 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
   await openLobbyMode(pageB);
   await expect(pageB.getByTestId('lobby-player-name')).toHaveValue(mei.name);
   await expect(pageB.getByTestId('race-setup')).toBeVisible();
-  const meiAuth = await bearer(pageB);
-  const meiAct = await apiCall(pageB, ACTIONS_PATH, { authorization: meiAuth, method: 'POST', body: { raceId, action: 'SPRINT' } });
+  const meiAct = await apiCall(pageB, ACTIONS_PATH, { authorization: await bearer(pageB), method: 'POST', body: { raceId, action: 'SPRINT' } });
   const spoofName = await apiCall(pageB, RACES_PATH, {
-    authorization: meiAuth,
+    authorization: await bearer(pageB),
     method: 'POST',
     body: { trackType: 'city', character: 'SPRINTER', opponents: ['CLIMBER'], name: '阿明', id: raceId },
   });
@@ -270,6 +277,7 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
   await page.getByTestId('race-again').click();
   await expect(page.getByTestId('race-setup')).toBeVisible();
   await shot(page, '09-race-again-setup');
+  const firstRaceStats = expectedStats;
   checks.fullRace = {
     raceId,
     tally: finished.tally,
@@ -280,7 +288,53 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
     actionAfterFinish: actAfterFinish,
   };
 
-  // 6. 錯票：缺票、亂碼、改簽章、改帳號、別款遊戲的票、未知金鑰都回 401
+  // 5b. 玩家獲勝：從畫面一場接一場比，直到阿明贏一場；勝場、最快獲勝回合、結果文字都要對
+  const winRuns = [];
+  let winRace = won ? finished.race : null;
+  let stats = firstRaceStats;
+  while (!winRace && winRuns.length < MAX_RACES_FOR_WIN) {
+    if (winRuns.length > 0) {
+      await page.getByTestId('race-again').click();
+      await expect(page.getByTestId('race-setup')).toBeVisible();
+    }
+    await page.getByTestId('setup-track').selectOption('standard');
+    await page.getByTestId('setup-character-SPRINTER').click();
+    await page.getByTestId('setup-opponents').selectOption('1');
+    await page.getByTestId('setup-opponent-2').selectOption('CLIMBER');
+    const start = await fromUi(page, RACES_PATH, () => page.getByTestId('race-start').click());
+    expect(start.status).toBe(200);
+    expect(start.request).toEqual({ trackType: 'standard', character: 'SPRINTER', opponents: ['CLIMBER'] });
+    const run = await raceToFinish(page, {});
+    const runWon = run.race.winnerId === 1;
+    stats = {
+      races: stats.races + 1,
+      finished: stats.finished + 1,
+      wins: stats.wins + (runWon ? 1 : 0),
+      bestTurns: runWon ? Math.min(stats.bestTurns ?? Infinity, run.race.turn) : stats.bestTurns,
+    };
+    await expect(page.getByTestId('race-results')).toBeVisible();
+    await expect(page.getByTestId('race-outcome')).toHaveText(runWon ? '你贏得這場比賽！' : '比賽結束');
+    await expect(page.getByTestId('lobby-stats')).toHaveText(statsText(stats));
+    winRuns.push({ raceId: run.race.id, turns: run.race.turn, winner: run.race.results[0].name, steps: run.tally.steps });
+    if (runWon) winRace = run.race;
+  }
+  expect(winRace, `${MAX_RACES_FOR_WIN} 場內阿明沒贏過`).not.toBeNull();
+  expect(winRace.results[0].name).toBe(ming.name);
+  await shot(page, '09b-player-win');
+  const afterWin = await me(page);
+  expect(afterWin.stats).toEqual(stats);
+  expect(afterWin.stats.wins).toBe(1);
+  expect(afterWin.stats.bestTurns).toBe(winRace.turn);
+  const lastRaceId = afterWin.race.id;
+  checks.playerWin = { racesPlayedForWin: winRuns.length, runs: winRuns, winningRaceId: winRace.id, winningTurns: winRace.turn, stats: afterWin.stats };
+
+  // 6. 錯票：重複使用、缺票、亂碼、改簽章、改帳號、別款遊戲的票、未知金鑰都回 401
+  const once = await ticketOf(page);
+  const firstUse = await apiCall(page, '/api/me', { authorization: `Bearer ${once}` });
+  const replay = await apiCall(page, '/api/me', { authorization: `Bearer ${once}` });
+  expect(firstUse.status).toBe(200);
+  expect(replay).toMatchObject({ status: 401, body: { error: '票證已使用過' } });
+  checks.ticketReplay = { jti: decodePart(once.split('.')[1]).jti, firstUse: firstUse.status, replay };
   const good = await ticketOf(page);
   const otherGame = await ticketOf(page, 'reversi');
   const badTickets = {
@@ -314,7 +368,7 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
   await page.unroute(`${API_ORIGIN}/api/**`);
   await page.getByTestId('lobby-retry').click();
   await expect(account(page)).toHaveAttribute('data-status', 'signed-in');
-  await expect(page.getByTestId('lobby-stats')).toHaveText(statsText(expectedStats));
+  await expect(page.getByTestId('lobby-stats')).toHaveText(statsText(stats));
   checks.uiBadTicket = { shown: '票證簽章無效', retrySignedIn: true };
 
   // 7. 登出：大廳 session 清除，重新整理仍是未登入，也拿不到票證
@@ -332,17 +386,18 @@ test('LOBBY-UI 自行車策略大廳帳號：登入、身分、完整一場、�
 
   // 8. 再登入：戰績與上一場結果仍在（存在服務端，跟著大廳帳號走）
   await page.getByTestId('lobby-login-button').click();
-  await expect(page).toHaveURL(/\/login\.html/);
+  await expect(page).toHaveURL(LOGIN_PAGE);
   await page.locator('#form-login input[name=email]').fill(ming.email);
   await page.locator('#form-login input[name=password]').fill(PASSWORD);
   await page.locator('#form-login button[type=submit]').click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
   await openLobbyMode(page);
   await expect(account(page)).toHaveAttribute('data-status', 'signed-in');
-  await expect(page.getByTestId('lobby-stats')).toHaveText(statsText(expectedStats));
+  await expect(page.getByTestId('lobby-stats')).toHaveText(statsText(stats));
   await expect(page.getByTestId('race-results')).toBeVisible();
   const relogin = await me(page);
-  expect(relogin.race.id).toBe(raceId);
+  expect(relogin.race.id).toBe(lastRaceId);
+  expect(relogin.stats).toEqual(stats);
   await shot(page, '12-relogin-stats-kept');
   checks.relogin = { stats: relogin.stats, raceId: relogin.race.id };
 

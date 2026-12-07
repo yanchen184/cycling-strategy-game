@@ -19,7 +19,8 @@ function appFor(env) {
   return app;
 }
 
-export const encodeAccount = (account) => encodeURIComponent(JSON.stringify({ id: account.id, name: account.name }));
+export const encodeAccount = (account) =>
+  encodeURIComponent(JSON.stringify({ id: account.id, name: account.name, ticket: { id: account.ticket.id, exp: account.ticket.exp } }));
 export const decodeAccount = (value) => JSON.parse(decodeURIComponent(value));
 
 export async function forwardToPlayer(env, account, request) {
