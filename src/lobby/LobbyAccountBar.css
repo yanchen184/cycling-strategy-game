@@ -1,0 +1,139 @@
+.lobby-card {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  color: #2c3e50;
+  text-align: left;
+}
+
+.lobby-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.lobby-note {
+  margin: 0;
+  flex: 1 1 16rem;
+  color: #34495e;
+}
+
+.lobby-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.lobby-name input {
+  width: 10rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #bdc3c7;
+  border-radius: 6px;
+  background: #ecf0f1;
+  color: #2c3e50;
+  font: inherit;
+}
+
+.lobby-stats {
+  display: flex;
+  gap: 1rem;
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.lobby-stats div {
+  text-align: center;
+}
+
+.lobby-stats dt {
+  font-size: 0.75rem;
+  color: #7f8c8d;
+}
+
+.lobby-stats dd {
+  margin: 0;
+  font-weight: 700;
+  color: #2980b9;
+}
+
+.lobby-primary,
+.lobby-secondary {
+  padding: 0.45rem 1rem;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  transition: transform 100ms ease-out, background-color 0.2s ease;
+}
+
+.lobby-primary:active,
+.lobby-secondary:active {
+  transform: scale(0.97);
+}
+
+.lobby-primary {
+  border: none;
+  background-color: #3498db;
+  color: white;
+}
+
+.lobby-primary:hover:not(:disabled) {
+  background-color: #2980b9;
+}
+
+.lobby-primary:disabled {
+  background-color: #95a5a6;
+}
+
+.lobby-secondary {
+  border: 1px solid #95a5a6;
+  background: white;
+  color: #2c3e50;
+}
+
+.lobby-error {
+  margin: 0.5rem 0 0;
+  color: #c0392b;
+}
+
+.lobby-link {
+  margin-left: 0.5rem;
+  border: none;
+  background: none;
+  color: #2c3e50;
+  text-decoration: underline;
+  font: inherit;
+}
+
+.mode-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.mode-tabs a {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #95a5a6;
+  background: rgba(255, 255, 255, 0.7);
+  color: #2c3e50;
+  text-decoration: none;
+}
+
+.mode-tabs a[aria-current='page'] {
+  background: #2c3e50;
+  border-color: #2c3e50;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .lobby-stats {
+    gap: 0.6rem;
+  }
+}

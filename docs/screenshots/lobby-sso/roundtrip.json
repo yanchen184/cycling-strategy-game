@@ -1,0 +1,166 @@
+{
+  "run": "mxcjqr43",
+  "lobby": "http://localhost:8800",
+  "api": "http://localhost:8797",
+  "checks": {
+    "login": {
+      "lobbySession": "阿明",
+      "playerName": "阿明"
+    },
+    "reloadKeepsRace": {
+      "raceId": "5a0505c6-7eae-4271-aa67-6682e71faad7",
+      "turn": 2,
+      "weather": "酷熱",
+      "positions": [
+        0.66,
+        1.57,
+        2.05
+      ],
+      "same": true
+    },
+    "cheats": {
+      "unknownAction": {
+        "status": 400,
+        "body": {
+          "error": "不支援的動作"
+        }
+      },
+      "staleRaceId": {
+        "status": 409,
+        "body": {
+          "error": "這場比賽已不存在或已被取代"
+        }
+      },
+      "unknownCharacter": {
+        "status": 400,
+        "body": {
+          "error": "車手類型不存在"
+        }
+      },
+      "tooManyOpponents": {
+        "status": 400,
+        "body": {
+          "error": "AI 對手要 1 到 3 位"
+        }
+      }
+    },
+    "identity": {
+      "otherAccountAction": {
+        "status": 409,
+        "body": {
+          "error": "這場比賽已不存在或已被取代"
+        }
+      },
+      "nameFromRequestIgnored": {
+        "id": "a2b12e5f-9ab3-4c42-a371-9f2af3dc1bb6",
+        "name": "小美"
+      },
+      "otherAccountRaceId": "dcbbe20e-201f-421f-b7b7-dcd4fb9e0817",
+      "ownerRaceUnchanged": true
+    },
+    "fullRace": {
+      "raceId": "5a0505c6-7eae-4271-aa67-6682e71faad7",
+      "tally": {
+        "steps": 19,
+        "byAction": {
+          "SPRINT": 2,
+          "DRAFT": 7,
+          "CONSERVE": 5,
+          "RECOVER": 5
+        }
+      },
+      "turns": 20,
+      "winner": "玩家 2",
+      "results": [
+        {
+          "name": "玩家 2",
+          "character": "ALL_ROUNDER",
+          "position": 18,
+          "energy": 27
+        },
+        {
+          "name": "阿明",
+          "character": "CLIMBER",
+          "position": 17.34,
+          "energy": 3
+        },
+        {
+          "name": "玩家 3",
+          "character": "SPRINTER",
+          "position": 17.28,
+          "energy": 40
+        }
+      ],
+      "stats": {
+        "races": 1,
+        "finished": 1,
+        "wins": 0,
+        "bestTurns": null
+      },
+      "actionAfterFinish": {
+        "status": 400,
+        "body": {
+          "error": "比賽已經結束"
+        }
+      }
+    },
+    "badTickets": {
+      "missing": {
+        "status": 401,
+        "body": {
+          "error": "缺少大廳票證"
+        }
+      },
+      "garbage": {
+        "status": 401,
+        "body": {
+          "error": "票證格式錯誤"
+        }
+      },
+      "tamperedSignature": {
+        "status": 401,
+        "body": {
+          "error": "票證簽章無效"
+        }
+      },
+      "swappedAccount": {
+        "status": 401,
+        "body": {
+          "error": "票證簽章無效"
+        }
+      },
+      "otherGame": {
+        "status": 401,
+        "body": {
+          "error": "票證不是給這款遊戲的"
+        }
+      },
+      "unknownKey": {
+        "status": 401,
+        "body": {
+          "error": "找不到對應的大廳公鑰"
+        }
+      }
+    },
+    "uiBadTicket": {
+      "shown": "票證簽章無效",
+      "retrySignedIn": true
+    },
+    "logout": {
+      "session": {
+        "user": null
+      },
+      "ticketStatus": 401
+    },
+    "relogin": {
+      "stats": {
+        "races": 1,
+        "finished": 1,
+        "wins": 0,
+        "bestTurns": null
+      },
+      "raceId": "5a0505c6-7eae-4271-aa67-6682e71faad7"
+    },
+    "localModeAfter": true
+  }
+}

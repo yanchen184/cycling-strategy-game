@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
 import './App.css';
 
 // Import game components
@@ -14,7 +13,8 @@ import { GAME_STATES } from './utils/constants';
 // Current version
 const VERSION = 'v0.2.0';
 
-function App() {
+/** toolbar 顯示在遊戲區上方；有 children 時（大廳模式）取代本機遊戲流程。 */
+function App({ toolbar = null, children = null }) {
   // Track current game state
   const [gameState, setGameState] = useState(GAME_STATES.MAIN_MENU);
   
@@ -69,7 +69,8 @@ function App() {
         <div className="version-display">{VERSION}</div>
       </header>
       <main className="game-container">
-        {renderGameState()}
+        {toolbar}
+        {children ?? renderGameState()}
       </main>
       <footer className="App-footer">
         <p>© 2025 風馳電掣</p>

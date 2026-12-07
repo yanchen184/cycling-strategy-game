@@ -1,4 +1,4 @@
-import { TRACK_TYPES, SEGMENT_TYPES } from './constants';
+import { TRACK_TYPES, SEGMENT_TYPES } from './constants.js';
 
 /**
  * Generate a track based on track type

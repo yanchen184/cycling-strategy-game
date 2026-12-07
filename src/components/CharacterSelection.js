@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
 import styled from 'styled-components';
+import { resetGame, setPlayers } from '../store/actions';
 
 // Import constants
 import { GAME_STATES, CHARACTER_TYPES } from '../utils/constants';
@@ -138,9 +140,11 @@ const AbilityName = styled.span`
  * @param {Object} props.gameConfig - Game configuration options
  */
 const CharacterSelection = ({ onStateChange, gameConfig }) => {
+  const dispatch = useDispatch();
   // Track selected characters for each player
   const [selectedCharacters, setSelectedCharacters] = useState({});
   const [currentPlayer, setCurrentPlayer] = useState(1);
+  const isAIPlayer = (playerId) => Boolean(gameConfig.aiOpponent) && playerId > 1;
   
   // Initialize character selection
   useEffect(() => {
@@ -174,11 +178,13 @@ const CharacterSelection = ({ onStateChange, gameConfig }) => {
         character: CHARACTER_TYPES[characterId],
         position: 0,
         energy: 100,
+        isAI: isAIPlayer(parseInt(playerId)),
         cards: [] // Cards will be dealt at game start
       }));
       
-      // Start the game with selected characters
-      onStateChange(GAME_STATES.GAME_BOARD, { players });
+      dispatch(resetGame());
+      dispatch(setPlayers(players));
+      onStateChange(GAME_STATES.GAME_BOARD);
     }
   };
   
@@ -208,7 +214,7 @@ const CharacterSelection = ({ onStateChange, gameConfig }) => {
       
       <PlayersContainer>
         <PlayerLabel>
-          玩家 {currentPlayer} 請選擇你的角色
+          {isAIPlayer(currentPlayer) ? `玩家 ${currentPlayer}（AI）請選擇角色` : `玩家 ${currentPlayer} 請選擇你的角色`}
         </PlayerLabel>
       </PlayersContainer>
       

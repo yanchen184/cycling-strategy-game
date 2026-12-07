@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSelector, useDispatch, shallowEqual } from 'react-redux';
 import styled from 'styled-components';
 
 // Import game constants
@@ -22,7 +22,8 @@ import {
 } from '../store/actions';
 
 // Import utils
-import { generateTrack, getSegmentEffects } from '../utils/trackUtils';
+import { generateTrack } from '../utils/trackUtils';
+import { AI_TURN_DELAY_MS, canAfford, chooseAiAction, effectsFor } from '../utils/raceRules';
 
 const GameContainer = styled.div`
   display: flex;
@@ -61,6 +62,10 @@ const InfoValue = styled.div`
 const GameAreaContainer = styled.div`
   display: flex;
   gap: 20px;
+
+  @media (max-width: 600px) {
+    flex-direction: column-reverse;
+  }
 `;
 
 const TrackContainer = styled.div`
@@ -235,21 +240,12 @@ const getTrackDisplayName = (trackType) => {
 };
 
 /**
- * Calculate position percentage for visual representation
- * @param {number} position - Player's current position
- * @param {number} trackLength - Total length of the track
- * @returns {number} - Percentage (0-100) for CSS positioning
- */
-const calculatePositionPercentage = (position, trackLength) => {
-  const percentage = (position / trackLength) * 100;
-  return Math.min(Math.max(percentage, 0), 100); // Ensure value is between 0-100
-};
-
-/**
  * Get a color for a player based on their ID
  * @param {number} playerId - Player's ID
  * @returns {string} - CSS color value
  */
+const playerLabel = (player) => `玩家 ${player.id}${player.isAI ? '（AI）' : ''}`;
+
 const getPlayerColor = (playerId) => {
   const colors = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6'];
   return colors[(playerId - 1) % colors.length];
@@ -264,9 +260,14 @@ const getPlayerColor = (playerId) => {
 const GameBoard = ({ onStateChange, gameConfig }) => {
   const dispatch = useDispatch();
   
-  // Get game state from Redux
-  const gameState = useSelector(state => state);
-  const { players, track, weather, currentTurn, activePlayerId, gameLog } = gameState;
+  const { players, track, weather, currentTurn, activePlayerId, gameLog } = useSelector(state => ({
+    players: state.players,
+    track: state.track,
+    weather: state.weather,
+    currentTurn: state.currentTurn,
+    activePlayerId: state.activePlayerId,
+    gameLog: state.gameLog
+  }), shallowEqual);
   
   // Local state for UI
   const [selectedAction, setSelectedAction] = useState(null);
@@ -274,23 +275,19 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   // Get current active player
   const activePlayer = players.find(player => player.id === activePlayerId);
   
-  // Initialize the game
+  const trackType = gameConfig.trackType || 'standard';
+
   useEffect(() => {
-    // Generate track based on game configuration
-    const trackType = gameConfig.trackType || 'standard';
-    const newTrack = generateTrack(trackType);
-    dispatch(setTrack(newTrack));
-    
-    // Set random weather condition
+    dispatch(setTrack(generateTrack(trackType)));
     const weatherOptions = Object.values(WEATHER_CONDITIONS);
-    const randomWeather = weatherOptions[Math.floor(Math.random() * weatherOptions.length)];
-    dispatch(setWeather(randomWeather));
-    
-    // Set the first player as active
+    dispatch(setWeather(weatherOptions[Math.floor(Math.random() * weatherOptions.length)]));
+  }, [dispatch, trackType]);
+
+  useEffect(() => {
     if (players.length > 0 && !activePlayerId) {
       dispatch(setActivePlayer(players[0].id));
     }
-  }, [dispatch, gameConfig, players, activePlayerId]);
+  }, [dispatch, players, activePlayerId]);
   
   /**
    * Handle player action selection
@@ -300,149 +297,49 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
     setSelectedAction(action);
   };
   
-  /**
-   * Execute the selected player action
-   */
-  const handleExecuteAction = () => {
-    if (!selectedAction || !activePlayer) return;
-    
-    // Get current segment
-    const currentSegmentIndex = Math.floor(activePlayer.position);
-    const currentSegment = track[currentSegmentIndex] || track[0];
-    
-    // Calculate action effects based on segment, weather, and character
-    const { moveDistance, energyChange } = calculateActionEffects(
-      selectedAction, 
-      activePlayer, 
-      currentSegment, 
-      weather
-    );
-    
-    // Update player position
-    const newPosition = Math.min(activePlayer.position + moveDistance, track.length);
-    dispatch(updatePlayerPosition(activePlayer.id, newPosition));
-    
-    // Update player energy
-    const newEnergy = Math.max(0, Math.min(100, activePlayer.energy + energyChange));
-    dispatch(updatePlayer(activePlayer.id, { energy: newEnergy }));
-    
-    // Add log entry
-    const actionName = getActionName(selectedAction);
-    dispatch(addGameLog(`玩家 ${activePlayer.id} 使用了 ${actionName}，移動了 ${moveDistance.toFixed(1)} 格，耐力變化 ${energyChange > 0 ? '+' : ''}${energyChange.toFixed(0)}%`));
-    
-    // Check if player has finished the race
+  const effects = (action, player) => effectsFor(action, player, track, weather, players);
+  const affordable = (action, player) => canAfford(action, player, track, weather, players);
+
+  const executeAction = (action, player) => {
+    if (!action || !player || !affordable(action, player)) return;
+
+    const { moveDistance, energyChange } = effects(action, player);
+    const newPosition = Math.min(player.position + moveDistance, track.length);
+    dispatch(updatePlayerPosition(player.id, newPosition));
+
+    const newEnergy = Math.max(0, Math.min(100, player.energy + energyChange));
+    dispatch(updatePlayer(player.id, { energy: newEnergy }));
+
+    const actionName = getActionName(action);
+    dispatch(addGameLog(`${playerLabel(player)} 使用了 ${actionName}，移動了 ${moveDistance.toFixed(1)} 格，耐力變化 ${energyChange > 0 ? '+' : ''}${energyChange.toFixed(0)}%`));
+
     if (newPosition >= track.length) {
-      dispatch(addGameLog(`玩家 ${activePlayer.id} 到達了終點！`));
-      checkGameEnd();
+      dispatch(addGameLog(`${playerLabel(player)} 到達了終點！`));
+      endGame(players.map(p => (
+        p.id === player.id ? { ...p, position: newPosition, energy: newEnergy } : p
+      )));
     } else {
-      // Move to next player or next turn
       moveToNextPlayer();
     }
-    
-    // Reset selected action
+
     setSelectedAction(null);
   };
-  
-  /**
-   * Calculate effects of a player action
-   * @param {string} action - Action type
-   * @param {Object} player - Player data
-   * @param {Object} segment - Current track segment
-   * @param {Object} weather - Current weather condition
-   * @returns {Object} - Calculated move distance and energy change
-   */
-  const calculateActionEffects = (action, player, segment, weather) => {
-    // Default effects
-    let moveDistance = 1.0;
-    let energyChange = -10;
-    
-    // Get stat modifiers based on segment type
-    const segmentEffects = getSegmentEffects(segment.type);
-    
-    // Apply character stats
-    const characterStats = player.character.baseStats;
-    
-    // Calculate based on action type
-    switch (action) {
-      case PLAYER_ACTIONS.SPRINT:
-        moveDistance = 1.5;
-        energyChange = -20;
-        
-        // Apply speed stat
-        moveDistance *= (1 + (characterStats.speed - 3) * 0.1);
-        break;
-        
-      case PLAYER_ACTIONS.CONSERVE:
-        moveDistance = 0.7;
-        energyChange = -5;
-        
-        // Apply endurance stat
-        energyChange *= (1 - (characterStats.endurance - 3) * 0.1);
-        break;
-        
-      case PLAYER_ACTIONS.DRAFT:
-        // Check if there's a player ahead to draft from
-        const playerAhead = players.find(p => 
-          p.id !== player.id && 
-          p.position > player.position && 
-          p.position - player.position < 1.5
-        );
-        
-        if (playerAhead) {
-          moveDistance = 1.2;
-          energyChange = -8;
-        } else {
-          moveDistance = 0.9;
-          energyChange = -12;
-        }
-        break;
-        
-      case PLAYER_ACTIONS.ATTACK:
-        moveDistance = 1.3;
-        energyChange = -15;
-        
-        // Different segments affect attack differently
-        if (segment.type === SEGMENT_TYPES.UPHILL) {
-          // Climbing stat affects attack on uphills
-          moveDistance *= (1 + (characterStats.climbing - 3) * 0.15);
-        } else if (segment.type === SEGMENT_TYPES.DOWNHILL) {
-          // Descending stat affects attack on downhills
-          moveDistance *= (1 + (characterStats.descending - 3) * 0.15);
-        }
-        break;
-        
-      case PLAYER_ACTIONS.RECOVER:
-        moveDistance = 0.5;
-        energyChange = 15;
-        
-        // Recovery stat affects recover action
-        energyChange *= (1 + (characterStats.recovery - 3) * 0.1);
-        break;
-        
-      default:
-        break;
-    }
-    
-    // Apply segment effects
-    moveDistance *= segmentEffects.speedModifier;
-    energyChange *= segmentEffects.energyModifier;
-    
-    // Apply weather effects
-    moveDistance *= weather.speedModifier;
-    energyChange *= weather.enduranceModifier;
-    
-    // Special character abilities (simplified for now)
-    if (player.character.id === 'SPRINTER' && action === PLAYER_ACTIONS.SPRINT) {
-      moveDistance *= 1.2; // Sprinter's special ability
-    } else if (player.character.id === 'CLIMBER' && segment.type === SEGMENT_TYPES.UPHILL) {
-      energyChange *= 0.8; // Climber's special ability
-    } else if (player.character.id === 'TIME_TRIALIST' && action === PLAYER_ACTIONS.CONSERVE) {
-      moveDistance *= 1.15; // Time trialist's special ability
-    }
-    
-    return { moveDistance, energyChange };
-  };
-  
+
+  const handleExecuteAction = () => executeAction(selectedAction, activePlayer);
+
+  const runAiTurn = () => executeAction(chooseAiAction(activePlayer, track, weather, players), activePlayer);
+  const runAiTurnRef = useRef(runAiTurn);
+  useEffect(() => {
+    runAiTurnRef.current = runAiTurn;
+  });
+
+  const aiTurnKey = activePlayer?.isAI && track.length > 0 && weather ? `${currentTurn}-${activePlayer.id}` : null;
+  useEffect(() => {
+    if (!aiTurnKey) return undefined;
+    const timer = setTimeout(() => runAiTurnRef.current(), AI_TURN_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [aiTurnKey]);
+
   /**
    * Move to the next player's turn
    */
@@ -465,24 +362,10 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   };
   
   /**
-   * Check if the game should end
-   */
-  const checkGameEnd = () => {
-    // Count finished players
-    const finishedPlayers = players.filter(player => player.position >= track.length).length;
-    
-    // If all players have finished or we've played too many turns
-    if (finishedPlayers === players.length || currentTurn > 50) {
-      endGame();
-    }
-  };
-  
-  /**
    * End the game and transition to results screen
    */
-  const endGame = () => {
-    // Sort players by position (descending)
-    const results = [...players].sort((a, b) => b.position - a.position);
+  const endGame = (finalPlayers) => {
+    const results = [...finalPlayers].sort((a, b) => b.position - a.position);
     
     // Transition to game over screen with results
     onStateChange(GAME_STATES.GAME_OVER, {
@@ -512,7 +395,7 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
    * Force end the game (for debugging or if stuck)
    */
   const handleForceEndGame = () => {
-    endGame();
+    endGame(players);
   };
   
   // If track or players are not initialized, show loading
@@ -544,7 +427,7 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
         
         <InfoItem>
           <InfoLabel>當前玩家</InfoLabel>
-          <InfoValue>{activePlayer ? `玩家 ${activePlayer.id}` : '未知'}</InfoValue>
+          <InfoValue>{activePlayer ? playerLabel(activePlayer) : '未知'}</InfoValue>
         </InfoItem>
       </GameInfo>
       
@@ -588,7 +471,7 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
             {activePlayer && (
               <>
                 <PlayerInfo>
-                  <PlayerName>玩家 {activePlayer.id} - {activePlayer.character.name}</PlayerName>
+                  <PlayerName>{playerLabel(activePlayer)} - {activePlayer.character.name}</PlayerName>
                   <div>位置: {activePlayer.position.toFixed(1)} / {track.length}</div>
                   <div>
                     能量: {activePlayer.energy.toFixed(0)}%
@@ -596,26 +479,30 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
                   </div>
                 </PlayerInfo>
                 
-                <div>
-                  {Object.values(PLAYER_ACTIONS).map(action => (
+                {activePlayer.isAI ? (
+                  <div>AI 思考中…</div>
+                ) : (
+                  <div>
+                    {Object.values(PLAYER_ACTIONS).map(action => (
+                      <ActionButton 
+                        key={action}
+                        onClick={() => handleSelectAction(action)}
+                        disabled={activePlayer.position >= track.length || !affordable(action, activePlayer)}
+                        style={{ backgroundColor: selectedAction === action ? '#2980b9' : undefined }}
+                      >
+                        {getActionName(action)}
+                      </ActionButton>
+                    ))}
+                    
                     <ActionButton 
-                      key={action}
-                      onClick={() => handleSelectAction(action)}
-                      disabled={activePlayer.position >= track.length}
-                      style={{ backgroundColor: selectedAction === action ? '#2980b9' : undefined }}
+                      onClick={handleExecuteAction}
+                      disabled={!selectedAction || activePlayer.position >= track.length}
+                      style={{ backgroundColor: '#e67e22' }}
                     >
-                      {getActionName(action)}
+                      執行動作
                     </ActionButton>
-                  ))}
-                  
-                  <ActionButton 
-                    onClick={handleExecuteAction}
-                    disabled={!selectedAction || activePlayer.position >= track.length}
-                    style={{ backgroundColor: '#e67e22' }}
-                  >
-                    執行動作
-                  </ActionButton>
-                </div>
+                  </div>
+                )}
               </>
             )}
           </ActionsContainer>
