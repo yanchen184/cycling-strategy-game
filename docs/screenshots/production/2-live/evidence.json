@@ -1,0 +1,87 @@
+{
+  "stage": "2-live",
+  "startedAt": "2026-12-07T16:19:34.081Z",
+  "checks": {
+    "lobbyLogin": {
+      "accountName": "自行車驗收"
+    },
+    "card": {
+      "status": "可遊玩",
+      "hasPlayLink": true,
+      "href": "https://cycling-strategy.yanchen.app/"
+    },
+    "identity": {
+      "resumedFinishedRace": true,
+      "gameUrl": "https://cycling-strategy.yanchen.app/",
+      "playerName": "自行車驗收",
+      "readonly": true,
+      "statsBefore": "出賽1完賽1勝場0最快獲勝回合—"
+    },
+    "fullRace": {
+      "raceId": "b7b906f0-9922-4d3e-a52e-b32ab24ca614",
+      "steps": 22,
+      "tally": {
+        "SPRINT": 2,
+        "DRAFT": 9,
+        "CONSERVE": 3,
+        "RECOVER": 8
+      },
+      "turns": 22,
+      "won": true,
+      "results": [
+        {
+          "name": "自行車驗收",
+          "isAI": false,
+          "character": "SPRINTER",
+          "position": 20
+        },
+        {
+          "name": "玩家 2",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 19.63
+        },
+        {
+          "name": "玩家 3",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 19.63
+        }
+      ],
+      "stats": "出賽2完賽2勝場1最快獲勝回合22"
+    },
+    "logout": {
+      "gameStatus": "signed-out",
+      "lobbySessionUser": null,
+      "lobbyShowsLogin": true
+    }
+  },
+  "account": {
+    "name": "自行車驗收",
+    "email": "cycling-accept-mxdgocg1@example.test",
+    "registeredThisRun": false
+  },
+  "entry": "card",
+  "result": "pass",
+  "finishedAt": "2026-12-07T16:19:55.296Z",
+  "screenshots": [
+    "docs/screenshots/production/2-live/01-lobby-home-1440.png",
+    "docs/screenshots/production/2-live/01-lobby-home-390.png",
+    "docs/screenshots/production/2-live/02-lobby-card-1440.png",
+    "docs/screenshots/production/2-live/02-lobby-card-390.png",
+    "docs/screenshots/production/2-live/03a-game-previous-result-1440.png",
+    "docs/screenshots/production/2-live/03a-game-previous-result-390.png",
+    "docs/screenshots/production/2-live/03-game-signed-in-1440.png",
+    "docs/screenshots/production/2-live/03-game-signed-in-390.png",
+    "docs/screenshots/production/2-live/04-race-started-1440.png",
+    "docs/screenshots/production/2-live/04-race-started-390.png",
+    "docs/screenshots/production/2-live/05-race-in-progress-1440.png",
+    "docs/screenshots/production/2-live/05-race-in-progress-390.png",
+    "docs/screenshots/production/2-live/06-race-results-1440.png",
+    "docs/screenshots/production/2-live/06-race-results-390.png",
+    "docs/screenshots/production/2-live/07-game-logged-out-1440.png",
+    "docs/screenshots/production/2-live/07-game-logged-out-390.png",
+    "docs/screenshots/production/2-live/08-lobby-logged-out-1440.png",
+    "docs/screenshots/production/2-live/08-lobby-logged-out-390.png"
+  ]
+}

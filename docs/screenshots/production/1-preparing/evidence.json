@@ -1,0 +1,83 @@
+{
+  "stage": "1-preparing",
+  "startedAt": "2026-12-07T16:04:57.216Z",
+  "checks": {
+    "lobbyLogin": {
+      "accountName": "自行車驗收"
+    },
+    "card": {
+      "status": "整備中",
+      "hasPlayLink": false
+    },
+    "identity": {
+      "gameUrl": "https://cycling-strategy.yanchen.app/#lobby",
+      "playerName": "自行車驗收",
+      "readonly": true,
+      "statsBefore": "出賽0完賽0勝場0最快獲勝回合—"
+    },
+    "fullRace": {
+      "raceId": "aae27f27-b685-4d04-94bc-9495e32cc715",
+      "steps": 24,
+      "tally": {
+        "SPRINT": 2,
+        "DRAFT": 10,
+        "CONSERVE": 4,
+        "RECOVER": 8
+      },
+      "turns": 24,
+      "won": false,
+      "results": [
+        {
+          "name": "玩家 2",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 20
+        },
+        {
+          "name": "玩家 3",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 19.4
+        },
+        {
+          "name": "自行車驗收",
+          "isAI": false,
+          "character": "SPRINTER",
+          "position": 18.1
+        }
+      ],
+      "stats": "出賽1完賽1勝場0最快獲勝回合—"
+    },
+    "logout": {
+      "gameStatus": "signed-out",
+      "lobbySessionUser": null,
+      "lobbyShowsLogin": true
+    }
+  },
+  "account": {
+    "name": "自行車驗收",
+    "email": "cycling-accept-mxdgocg1@example.test",
+    "registeredThisRun": true
+  },
+  "entry": "direct-url（卡片整備中，沒有遊戲連結）",
+  "result": "pass",
+  "finishedAt": "2026-12-07T16:05:20.182Z",
+  "screenshots": [
+    "docs/screenshots/production/1-preparing/01-lobby-home-1440.png",
+    "docs/screenshots/production/1-preparing/01-lobby-home-390.png",
+    "docs/screenshots/production/1-preparing/02-lobby-card-1440.png",
+    "docs/screenshots/production/1-preparing/02-lobby-card-390.png",
+    "docs/screenshots/production/1-preparing/03-game-signed-in-1440.png",
+    "docs/screenshots/production/1-preparing/03-game-signed-in-390.png",
+    "docs/screenshots/production/1-preparing/04-race-started-1440.png",
+    "docs/screenshots/production/1-preparing/04-race-started-390.png",
+    "docs/screenshots/production/1-preparing/05-race-in-progress-1440.png",
+    "docs/screenshots/production/1-preparing/05-race-in-progress-390.png",
+    "docs/screenshots/production/1-preparing/06-race-results-1440.png",
+    "docs/screenshots/production/1-preparing/06-race-results-390.png",
+    "docs/screenshots/production/1-preparing/07-game-logged-out-1440.png",
+    "docs/screenshots/production/1-preparing/07-game-logged-out-390.png",
+    "docs/screenshots/production/1-preparing/08-lobby-logged-out-1440.png",
+    "docs/screenshots/production/1-preparing/08-lobby-logged-out-390.png"
+  ]
+}

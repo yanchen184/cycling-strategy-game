@@ -167,8 +167,17 @@ async function main() {
     const accountBox = game.getByTestId('lobby-account');
     await expect(accountBox).toHaveAttribute('data-status', 'signed-in', { timeout: 20000 });
     await expect(game.getByTestId('lobby-player-name')).toHaveValue(account.name);
-    await expect(game.getByTestId('race-setup')).toBeVisible();
+    const setup = game.getByTestId('race-setup');
+    const again = game.getByTestId('race-again');
+    await expect(setup.or(again)).toBeVisible();
+    const resumedFinishedRace = await again.isVisible();
+    if (resumedFinishedRace) {
+      await shot(game, '03a-game-previous-result');
+      await again.click();
+    }
+    await expect(setup).toBeVisible();
     evidence.checks.identity = {
+      resumedFinishedRace,
       gameUrl: game.url(),
       playerName: await game.getByTestId('lobby-player-name').inputValue(),
       readonly: (await game.getByTestId('lobby-player-name').getAttribute('readonly')) !== null,

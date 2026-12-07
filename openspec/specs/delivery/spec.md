@@ -54,6 +54,6 @@
 |---|---|---|
 | 資料邊界、PR 檢查、部署觸發、Worker 設定 | 讀碼與設定檔 | 符合 |
 | 依鎖檔乾淨建置 | 2026-12-07 `CI=true npm run build`、`wrangler deploy --dry-run` | 符合 |
-| 正式網址 | 部署後驗證，見 `docs/lobby-sso.md` | 待驗 |
+| 正式網址 | 2026-12-08 `/` 回 200、`/api/me` 回 401；`tests/production/acceptance.mjs` 從大廳卡片進入打完一場，見 `docs/lobby-sso.md` | 符合 |
 
 `npm audit --omit=dev` 回報 73 個問題，沒有處理。
