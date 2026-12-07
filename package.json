@@ -2,7 +2,7 @@
   "name": "cycling-strategy-game",
   "version": "0.1.0",
   "private": true,
-  "homepage": "https://yanchen184.github.io/cycling-strategy-game",
+  "homepage": "https://cycling-strategy.yanchen.app",
   "dependencies": {
     "@testing-library/jest-dom": "^5.17.0",
     "@testing-library/react": "^13.4.0",
@@ -24,9 +24,7 @@
     "test": "react-scripts test",
     "test:server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"server/test/*.test.js\"",
     "test:lobby": "playwright test --config tests/lobby/playwright.config.mjs",
-    "eject": "react-scripts eject",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "eject": "react-scripts eject"
   },
   "eslintConfig": {
     "extends": [
@@ -49,7 +47,6 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "concurrently": "^8.2.2",
-    "gh-pages": "^6.0.0",
     "nodemon": "^3.0.1",
     "typescript": "^4.9.5"
   }

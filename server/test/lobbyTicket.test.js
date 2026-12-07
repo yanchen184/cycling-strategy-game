@@ -12,7 +12,12 @@ const rejects = (ticket, message, extra = {}) =>
 
 describe('verifyTicket', () => {
   it('有效票證回傳大廳帳號與暱稱', async () => {
-    assert.deepEqual(await verifyTicket(await signer.sign(claims()), options), { id: 'user-a', name: '阿明' });
+    const exp = nowSeconds() + 300;
+    assert.deepEqual(await verifyTicket(await signer.sign(claims({ jti: 'ticket-1', exp })), options), {
+      id: 'user-a',
+      name: '阿明',
+      ticket: { id: 'ticket-1', exp },
+    });
   });
 
   it('格式錯誤、缺票都拒絕', async () => {
@@ -46,11 +51,13 @@ describe('verifyTicket', () => {
     await rejects(await signer.sign(claims({ iat: nowSeconds() + 600 })), '票證時間無效');
     await rejects(await signer.sign(claims({ sub: '' })), '票證缺少帳號');
     await rejects(await signer.sign(claims({ sub: '../user-b' })), '票證帳號格式不符');
+    await rejects(await signer.sign(claims({ jti: undefined })), '票證缺少編號');
+    await rejects(await signer.sign(claims({ jti: 'x'.repeat(129) })), '票證缺少編號');
   });
 
   it('暱稱依字元截到 20 字，空白暱稱用預設名稱', async () => {
     assert.equal(lobbyPlayerName('😀'.repeat(25)), '😀'.repeat(20));
-    assert.deepEqual(await verifyTicket(await signer.sign(claims({ name: '  ' })), options), { id: 'user-a', name: '大廳玩家' });
+    assert.equal((await verifyTicket(await signer.sign(claims({ name: '  ' })), options)).name, '大廳玩家');
   });
 });
 
@@ -79,6 +86,7 @@ describe('jwksFetcher', () => {
 
   it('createLobbyVerifier 以大廳網址作為簽發者、cycling-strategy 作為對象', async () => {
     const verify = createLobbyVerifier({ origin: `${ISSUER}/`, fetcher: async () => okResponse([signer.jwk]) });
-    assert.deepEqual(await verify(await signer.sign(claims())), { id: 'user-a', name: '阿明' });
+    const account = await verify(await signer.sign(claims()));
+    assert.deepEqual([account.id, account.name], ['user-a', '阿明']);
   });
 });

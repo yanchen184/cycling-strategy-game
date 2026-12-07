@@ -7,6 +7,8 @@ import { EMPTY_STATS, RaceError, applyAction, newRace, parseRaceSetup } from './
 
 const MAX_BODY_BYTES = 1024;
 const RECORD_KEY = 'record';
+const USED_TICKETS_KEY = 'usedTickets';
+const CLOCK_SKEW_SECONDS = 30;
 
 const json = (status, body, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...headers } });
@@ -36,11 +38,24 @@ function requireCurrent(record, raceId) {
 }
 
 /**
- * account 是驗證過的 { id, name }。storage 提供 get(key) 與 put(key, value)。
+ * 票證只能用一次：記下已用過的 jti 到票證過期為止。重複送同一張票證回 401。
+ * 回傳要寫回的已用清單（已清掉過期的項目）。
+ */
+async function consumeTicket(storage, ticket, nowMs) {
+  const nowSeconds = Math.floor(nowMs / 1000);
+  const used = (await storage.get(USED_TICKETS_KEY)) ?? {};
+  if (Object.prototype.hasOwnProperty.call(used, ticket.id)) throw new RaceError(401, '票證已使用過');
+  const live = Object.fromEntries(Object.entries(used).filter(([, exp]) => exp + CLOCK_SKEW_SECONDS >= nowSeconds));
+  await storage.put(USED_TICKETS_KEY, { ...live, [ticket.id]: ticket.exp });
+}
+
+/**
+ * account 是驗證過的 { id, name, ticket: { id, exp } }。storage 提供 get(key) 與 put(key, value)。
  * 同一帳號的請求必須依序執行（Durable Object 與本機伺服器各自保證）。
  */
 export async function handleAccountRequest(account, request, storage, { now = () => Date.now(), newId = () => crypto.randomUUID(), random } = {}) {
   try {
+    await consumeTicket(storage, account.ticket, now());
     const stored = await storage.get(RECORD_KEY);
     const record = { stats: { ...EMPTY_STATS }, race: null, ...stored, account: { id: account.id, name: account.name } };
     const { pathname } = new URL(request.url);
@@ -86,7 +101,7 @@ function withHeaders(response, headers) {
 }
 
 /**
- * verify(ticket) 回傳 { id, name } 或丟 TicketError；dispatch(account, request) 交給該帳號的儲存處理。
+ * verify(ticket) 回傳 { id, name, ticket } 或丟 TicketError；dispatch(account, request) 交給該帳號的儲存處理。
  * 沒帶 Origin 的請求（非瀏覽器）照常驗票；帶了但不在白名單就拒絕。
  */
 export function createApp({ verify, allowedOrigins, dispatch }) {

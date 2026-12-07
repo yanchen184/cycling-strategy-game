@@ -52,9 +52,9 @@
 | 名稱 | 位置 | 本機實測 | 正式 |
 |---|---|---|---|
 | `REACT_APP_LOBBY_ORIGIN` | 前端建置環境變數 | `http://localhost:8800` | `https://game.yanchen.app` |
-| `REACT_APP_CYCLING_API` | 前端建置環境變數 | `http://localhost:8797` | 尚未部署，見部署缺口 |
+| `REACT_APP_CYCLING_API` | 前端建置環境變數（正式值在 `.env.production`） | `http://localhost:8797` | `https://cycling-strategy.yanchen.app` |
 | `LOBBY_ORIGIN` | `server/wrangler.toml` `[vars]` | `http://localhost:8800` | `https://game.yanchen.app` |
-| `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3176` | 目前填 `https://yanchen184.github.io`，見部署缺口 |
+| `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3176` | `https://cycling-strategy.yanchen.app` |
 
 沒設 `REACT_APP_CYCLING_API` 時不顯示模式切換，畫面與原本相同；`REACT_APP_LOBBY_ORIGIN` 沒設時用 `https://game.yanchen.app`。
 
@@ -82,13 +82,18 @@
 | 重新登入，戰績與比賽結果都在 | ✅ | `12-relogin-stats-kept.png` |
 | 回到本機模式仍可開始遊戲，沒有帳號列 | ✅ | `13-local-mode-after.png` |
 
-## 部署缺口
+## 正式部署
 
-- `cycling-api` Worker 未部署，只跑過 `wrangler deploy --dry-run`。
-- 遊戲頁要放在 `*.yanchen.app`：大廳 `src/validate.js` 只信任 `yanchen.app` 與其子網域，SDK 從 `yanchen184.github.io` 呼叫會被 CORS 擋，登入後也不會導回該網址。放好後 `ALLOWED_ORIGINS` 要改成那個網址。
-- 正式建置要設 `REACT_APP_CYCLING_API`；`.github/workflows/deploy.yml` 沒有這個變數，所以照現在部署仍只有本機模式。
-- 大廳 `src/games.json` 已有 `cycling-strategy`（狀態 `preparing`），大廳會簽這個 `aud` 的票；清單上沒有遊戲網址，介紹寫的是 2–4 人同局，與大廳模式（1 人對 1–3 位 AI）不同，上線時要更新。
-- 登出後，已發出的票證在 5 分鐘期限內仍有效（無撤銷清單）。
+| 項目 | 值 |
+|---|---|
+| 網址 | `https://cycling-strategy.yanchen.app/`（大廳帳號模式 `/#lobby`） |
+| Worker | `cycling-api`，`server/wrangler.toml`；`[assets]` 服務 `build/`，只有 `/api/*` 進 Worker |
+| 自訂網域 | `routes` 的 `custom_domain`，大廳 cookie 是 `SameSite=Lax`、`Domain=.yanchen.app`，遊戲頁必須在 `*.yanchen.app` |
+| 自動部署 | 推上 `main` 跑 `.github/workflows/deploy.yml`：`npm ci` → `npm run test:server` → `npm run build` → `wrangler deploy`，需要 repo secret `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` |
+| 手動部署 | `CI=true npm run build`，再到 `server/` 執行 `npx wrangler@4.171.1 deploy` |
+| 大廳登記 | game-lobby `src/games.json` 的 `cycling-strategy`：`origins` 為 `https://cycling-strategy.yanchen.app` |
+
+登出後，未用過的票證在 5 分鐘期限內仍有效（大廳沒有撤銷清單）。
 
 ## 未驗
 

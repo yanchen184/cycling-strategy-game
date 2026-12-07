@@ -16,14 +16,15 @@
 
 ## 在線演示
 
-[點擊這裡體驗遊戲](https://yanchen184.github.io/cycling-strategy-game/)
+- 本機模式：https://cycling-strategy.yanchen.app/
+- 遊戲王大廳帳號模式（對電腦、保存戰績）：https://cycling-strategy.yanchen.app/#lobby
 
 ## 技術棧
 
 - **前端**: React, Redux, Styled Components
 - **狀態管理**: Redux
 - **樣式**: Styled Components
-- **部署**: GitHub Pages
+- **部署**: Cloudflare Worker（前端靜態檔＋`/api/*`＋Durable Object），見 `docs/lobby-sso.md`
 
 ## 開發指南
 
@@ -45,10 +46,13 @@ npm run start
 npm run build
 ```
 
-### 部署至 GitHub Pages
+### 部署
+
+推上 `main` 由 `.github/workflows/deploy.yml` 部署到 Cloudflare。手動部署：
 
 ```bash
-npm run deploy
+CI=true npm run build
+cd server && npx wrangler@4.171.1 deploy
 ```
 
 ## 遊戲玩法
