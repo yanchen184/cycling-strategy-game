@@ -22,6 +22,8 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:server": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"server/test/*.test.js\"",
+    "test:lobby": "playwright test --config tests/lobby/playwright.config.mjs",
     "eject": "react-scripts eject",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d build"
@@ -45,6 +47,7 @@
     ]
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "concurrently": "^8.2.2",
     "gh-pages": "^6.0.0",
     "nodemon": "^3.0.1",

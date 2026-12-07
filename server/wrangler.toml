@@ -1,0 +1,15 @@
+name = "cycling-api"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+LOBBY_ORIGIN = "https://game.yanchen.app"
+ALLOWED_ORIGINS = "https://yanchen184.github.io"
+
+[[durable_objects.bindings]]
+name = "PLAYERS"
+class_name = "PlayerStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PlayerStore"]

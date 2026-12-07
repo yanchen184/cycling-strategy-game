@@ -1,0 +1,98 @@
+# 自行車策略接遊戲王大廳帳號
+
+用遊戲王大廳帳號和 AI 對手比賽：賽道、天氣與 AI 行動由服務端決定，比賽與戰績存在服務端，名稱固定為大廳暱稱。原本不登入的本機模式保留，仍是預設。
+
+```
+遊戲頁 ──(大廳 SDK)──> 大廳 /api/ticket?aud=cycling-strategy ──> 5 分鐘 ES256 票證
+遊戲頁 ──Bearer 票證──> cycling-api Worker ──(JWKS 驗票)──> PlayerStore（每帳號一個 Durable Object）──> src/utils/raceRules.js
+```
+
+## 東西放哪
+
+| 位置 | 內容 |
+|---|---|
+| `src/lobby/lobbyClient.js` | 載入大廳 SDK、取票、呼叫 cycling API、錯誤訊息 |
+| `src/lobby/GameShell.js` | 「本機遊玩／大廳帳號」切換（網址 `#lobby`） |
+| `src/lobby/LobbyProvider.js` | 大廳模式的狀態：登入、比賽、戰績；行動改送服務端 |
+| `src/lobby/LobbyAccountBar.js` | 帳號列：登入按鈕、唯讀名稱、戰績、錯誤與「重新讀取」、登出 |
+| `src/lobby/LobbyRace.js` | 大廳比賽：設定、賽道、行動、紀錄、結果 |
+| `src/utils/raceRules.js`、`trackUtils.js`、`constants.js` | 本機與服務端共用的規則（改成 `.js` 匯入，讓 Node 也能載入） |
+| `server/src/lobbyTicket.js` | 驗票：簽章、`aud`、`iss`、期限、帳號格式 |
+| `server/src/race.js` | 開賽、檢查設定、套用玩家行動、跑完 AI、記戰績 |
+| `server/src/api.js` | 路由、來源白名單、CORS、請求大小上限 |
+| `server/src/worker.js` | Cloudflare Worker 入口與 `PlayerStore` |
+| `server/dev/localServer.mjs` | 本機跑同一份程式，資料放記憶體 |
+| `server/test/` | 服務端單元測試（`npm run test:server`） |
+| `tests/lobby/` | 測試用大廳、三台伺服器的 Playwright 設定、端對端實測 |
+
+## API
+
+全部要帶 `Authorization: Bearer <票證>`；回應都是 `{ player, stats, race }`。
+
+| 方法與路徑 | 內容 | 說明 |
+|---|---|---|
+| `GET /api/me` | — | 讀帳號、戰績、目前比賽 |
+| `POST /api/races` | `{ trackType, character, opponents }` | 開新賽；`opponents` 是 1 到 3 個車手類型，其他欄位忽略 |
+| `POST /api/races/current/actions` | `{ raceId, action }` | 送一個行動；服務端接著跑 AI，直到輪回玩家或比賽結束 |
+
+`trackType`：`standard`、`mountain`、`city`。車手類型：`ALL_ROUNDER`、`SPRINTER`、`CLIMBER`、`TIME_TRIALIST`。`action`：`SPRINT`、`CONSERVE`、`DRAFT`、`ATTACK`、`RECOVER`。
+
+| 狀態碼 | 何時 |
+|---|---|
+| 401 | 沒帶票、格式不符、簽章無效、找不到金鑰、過期、`aud` 不是 `cycling-strategy`、`iss` 不符 |
+| 403 | 瀏覽器來源不在 `ALLOWED_ORIGINS` |
+| 409 | `raceId` 不是自己目前這場（「這場比賽已不存在或已被取代」） |
+| 400 | 不支援的動作、耐力不足、比賽已經結束、賽道或車手類型不存在、AI 對手數量不對、JSON 錯誤 |
+| 413 | 請求內容超過 1024 bytes |
+
+戰績：開賽時「出賽」加一；比賽結束時「完賽」加一，玩家第一名時「勝場」加一，「最快獲勝回合」取獲勝場的最少回合。
+
+## 設定對照
+
+| 名稱 | 位置 | 本機實測 | 正式 |
+|---|---|---|---|
+| `REACT_APP_LOBBY_ORIGIN` | 前端建置環境變數 | `http://localhost:8800` | `https://game.yanchen.app` |
+| `REACT_APP_CYCLING_API` | 前端建置環境變數 | `http://localhost:8797` | 尚未部署，見部署缺口 |
+| `LOBBY_ORIGIN` | `server/wrangler.toml` `[vars]` | `http://localhost:8800` | `https://game.yanchen.app` |
+| `ALLOWED_ORIGINS` | `server/wrangler.toml` `[vars]`，逗號分隔 | `http://localhost:3176` | 目前填 `https://yanchen184.github.io`，見部署缺口 |
+
+沒設 `REACT_APP_CYCLING_API` 時不顯示模式切換，畫面與原本相同；`REACT_APP_LOBBY_ORIGIN` 沒設時用 `https://game.yanchen.app`。
+
+## 本機實測
+
+1. `npm ci`
+2. `npx playwright install chromium`
+3. `npm run test:lobby`
+
+會同時開三台：測試大廳 8800（`tests/lobby/fakeLobby.mjs`，讀 `C:/Users/user/workspace/game-lobby/public` 的登入頁與 SDK，可用 `LOBBY_PUBLIC` 改）、cycling API 8797、遊戲頁 3176。截圖與 `roundtrip.json` 寫到 `docs/screenshots/lobby-sso/`。測試大廳只在本機，不連正式大廳。
+
+## 實測結果（2026-12-07，`npm run test:lobby` 1 passed）
+
+| 步驟 | 結果 | 截圖 |
+|---|---|---|
+| 預設本機模式，可直接開始遊戲 | ✅ | `01-local-mode-default.png` |
+| 大廳模式未登入只顯示登入按鈕 | ✅ | `02-lobby-signed-out.png` |
+| 在測試大廳註冊後回來，名稱唯讀、戰績全 0 | ✅ | `03-lobby-register.png`、`04-signed-in-setup.png` |
+| 山路賽道、爬坡手、2 位 AI 開賽；請求只有三個欄位；重新整理回到同一場 | ✅ | `05-race-started.png` |
+| 作弊：不支援的動作 400、舊 `raceId` 409、不存在的車手 400、4 位 AI 400；比賽與戰績不變 | ✅ | — |
+| 另一帳號用別人的 `raceId` 得 409、冒名被忽略、對方比賽不變 | ✅ | `06-other-account.png` |
+| 在畫面上比完一場（20 回合），顯示結果、戰績出賽 1 完賽 1；結束後再送行動 400；再比一場回到設定 | ✅ | `07-race-in-progress.png`、`08-race-results.png`、`09-race-again-setup.png` |
+| 錯票：沒帶票、亂碼、竄改簽章、竄改帳號、其他遊戲、未知金鑰都是 401；畫面顯示「票證簽章無效」，重新讀取後恢復 | ✅ | `10-ui-tampered-ticket.png` |
+| 登出後回到未登入，大廳不再簽票 | ✅ | `11-logged-out.png` |
+| 重新登入，戰績與比賽結果都在 | ✅ | `12-relogin-stats-kept.png` |
+| 回到本機模式仍可開始遊戲，沒有帳號列 | ✅ | `13-local-mode-after.png` |
+
+## 部署缺口
+
+- `cycling-api` Worker 未部署，只跑過 `wrangler deploy --dry-run`。
+- 遊戲頁要放在 `*.yanchen.app`：大廳 `src/validate.js` 只信任 `yanchen.app` 與其子網域，SDK 從 `yanchen184.github.io` 呼叫會被 CORS 擋，登入後也不會導回該網址。放好後 `ALLOWED_ORIGINS` 要改成那個網址。
+- 正式建置要設 `REACT_APP_CYCLING_API`；`.github/workflows/deploy.yml` 沒有這個變數，所以照現在部署仍只有本機模式。
+- 大廳 `src/games.json` 已有 `cycling-strategy`（狀態 `preparing`），大廳會簽這個 `aud` 的票；清單上沒有遊戲網址，介紹寫的是 2–4 人同局，與大廳模式（1 人對 1–3 位 AI）不同，上線時要更新。
+- 登出後，已發出的票證在 5 分鐘期限內仍有效（無撤銷清單）。
+
+## 未驗
+
+- 真的大廳（game.yanchen.app）與 Cloudflare 上的 Worker、Durable Object。
+- 玩家獲勝與「最快獲勝回合」只有服務端單元測試；端對端那場由 AI 獲勝。
+- 過期票證只有單元測試，端對端沒有等 5 分鐘。
+- `npm run test:lobby` 需要本機的大廳登入頁與 SDK，沒有放進 PR 的 CI。
