@@ -96,3 +96,13 @@ test('[PF-05] 從主選單走完一局：先到終點者排第一，結果頁可
     random.mockRestore();
   }
 });
+
+test('[PF-00] 遊戲名稱是「自行車策略」，與大廳卡片一致', () => {
+  startApp();
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('自行車策略');
+  expect(screen.getAllByText('自行車策略').length).toBeGreaterThan(1);
+  expect(screen.getByText('© 2025 自行車策略')).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent('風馳電掣');
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../../public/index.html'), 'utf8');
+  expect(html).toContain('<title>自行車策略</title>');
+});
