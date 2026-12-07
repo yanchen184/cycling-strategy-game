@@ -102,7 +102,7 @@ const MainMenu = ({ onStateChange }) => {
 
   return (
     <MainMenuContainer>
-      <Title>風馳電掣</Title>
+      <Title>自行車策略</Title>
       
       <MenuOptions>
         <GameOption>

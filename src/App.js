@@ -65,7 +65,7 @@ function App({ toolbar = null, children = null }) {
   return (
     <div className="App">
       <header className="App-header">
-        <h1>風馳電掣</h1>
+        <h1>自行車策略</h1>
         <div className="version-display">{VERSION}</div>
       </header>
       <main className="game-container">
@@ -73,7 +73,7 @@ function App({ toolbar = null, children = null }) {
         {children ?? renderGameState()}
       </main>
       <footer className="App-footer">
-        <p>© 2025 風馳電掣</p>
+        <p>© 2025 自行車策略</p>
       </footer>
     </div>
   );
