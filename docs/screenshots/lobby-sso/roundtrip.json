@@ -1,5 +1,5 @@
 {
-  "run": "mxd2sj0o",
+  "run": "mxdgtb56",
   "lobby": "http://localhost:8800",
   "api": "http://localhost:8797",
   "checks": {
@@ -8,13 +8,13 @@
       "playerName": "阿明"
     },
     "reloadKeepsRace": {
-      "raceId": "6f8fb130-bebf-4fc3-9397-27a525163ace",
+      "raceId": "d73d415d-2f0e-40c5-98d4-6b76c582651c",
       "turn": 2,
-      "weather": "酷熱",
+      "weather": "大風",
       "positions": [
-        0.66,
-        1.57,
-        2.05
+        0.63,
+        1.49,
+        1.94
       ],
       "same": true
     },
@@ -52,21 +52,21 @@
         }
       },
       "nameFromRequestIgnored": {
-        "id": "33438bbd-bcf9-4e1e-8fba-97921641c06c",
+        "id": "f8a56d89-d92f-4518-b2c3-e8752a9af3ec",
         "name": "小美"
       },
-      "otherAccountRaceId": "a71a0438-d599-40c5-abd2-2ff9c10689e7",
+      "otherAccountRaceId": "d0114aca-a858-4833-a8a9-acbd9e9741ee",
       "ownerRaceUnchanged": true
     },
     "fullRace": {
-      "raceId": "6f8fb130-bebf-4fc3-9397-27a525163ace",
+      "raceId": "d73d415d-2f0e-40c5-98d4-6b76c582651c",
       "tally": {
         "steps": 20,
         "byAction": {
-          "SPRINT": 2,
+          "SPRINT": 3,
           "DRAFT": 8,
-          "CONSERVE": 4,
-          "RECOVER": 6
+          "RECOVER": 6,
+          "CONSERVE": 3
         }
       },
       "turns": 21,
@@ -76,19 +76,19 @@
           "name": "玩家 2",
           "character": "ALL_ROUNDER",
           "position": 18,
-          "energy": 44
-        },
-        {
-          "name": "玩家 3",
-          "character": "SPRINTER",
-          "position": 17.89,
-          "energy": 40
+          "energy": 31
         },
         {
           "name": "阿明",
           "character": "CLIMBER",
-          "position": 17.73,
-          "energy": 17
+          "position": 17.92,
+          "energy": 2
+        },
+        {
+          "name": "玩家 3",
+          "character": "SPRINTER",
+          "position": 17.77,
+          "energy": 39
         }
       ],
       "stats": {
@@ -108,23 +108,23 @@
       "racesPlayedForWin": 1,
       "runs": [
         {
-          "raceId": "9fe016a3-923f-48ab-b322-f7bac9147c99",
-          "turns": 28,
+          "raceId": "0269c90e-358b-4a2b-9fbf-50c2ad89ed66",
+          "turns": 24,
           "winner": "阿明",
-          "steps": 28
+          "steps": 24
         }
       ],
-      "winningRaceId": "9fe016a3-923f-48ab-b322-f7bac9147c99",
-      "winningTurns": 28,
+      "winningRaceId": "0269c90e-358b-4a2b-9fbf-50c2ad89ed66",
+      "winningTurns": 24,
       "stats": {
         "races": 2,
         "finished": 2,
         "wins": 1,
-        "bestTurns": 28
+        "bestTurns": 24
       }
     },
     "ticketReplay": {
-      "jti": "45318090-4afd-4e9b-a09f-7dd50c8645cd",
+      "jti": "a83e70de-0a32-46ed-a512-9a0e96e372ab",
       "firstUse": 200,
       "replay": {
         "status": 401,
@@ -186,9 +186,9 @@
         "races": 2,
         "finished": 2,
         "wins": 1,
-        "bestTurns": 28
+        "bestTurns": 24
       },
-      "raceId": "9fe016a3-923f-48ab-b322-f7bac9147c99"
+      "raceId": "0269c90e-358b-4a2b-9fbf-50c2ad89ed66"
     },
     "localModeAfter": true
   }

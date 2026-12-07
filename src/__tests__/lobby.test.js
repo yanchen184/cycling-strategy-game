@@ -70,7 +70,16 @@ beforeEach(() => {
 });
 
 describe('模式切換', () => {
-  it('預設是本機模式，不連大廳，原有主選單照常', () => {
+  it('網址沒有 hash 時預設是大廳帳號模式', async () => {
+    client.lobbySession.mockResolvedValue(null);
+    render(<GameShell />);
+    expect(screen.getByTestId('mode-lobby')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByTestId('lobby-login-button')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '開始遊戲' })).not.toBeInTheDocument();
+  });
+
+  it('#local 是本機模式，不連大廳，原有主選單照常', () => {
+    window.location.hash = '#local';
     render(<GameShell />);
     expect(screen.getByTestId('mode-local')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: '開始遊戲' })).toBeInTheDocument();

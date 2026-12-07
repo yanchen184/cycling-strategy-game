@@ -12,7 +12,7 @@
 | 位置 | 內容 |
 |---|---|
 | `src/lobby/lobbyClient.js` | 載入大廳 SDK、取票、呼叫 cycling API、錯誤訊息 |
-| `src/lobby/GameShell.js` | 「本機遊玩／大廳帳號」切換（網址 `#lobby`） |
+| `src/lobby/GameShell.js` | 「本機遊玩／大廳帳號」切換：預設大廳帳號，網址 `#local` 為本機遊玩 |
 | `src/lobby/LobbyProvider.js` | 大廳模式的狀態：登入、比賽、戰績；行動改送服務端 |
 | `src/lobby/LobbyAccountBar.js` | 帳號列：登入按鈕、唯讀名稱、戰績、錯誤與「重新讀取」、登出 |
 | `src/lobby/LobbyRace.js` | 大廳比賽：設定、賽道、行動、紀錄、結果 |
@@ -62,21 +62,24 @@
 
 1. `npm ci`
 2. `npx playwright install chromium`
-3. `npm run test:lobby`
+3. 在 game-lobby 目錄執行 `npm ci`
+4. `LOBBY_DIR=<game-lobby 目錄> npm run test:lobby`
 
-會同時開三台：測試大廳 8800（`tests/lobby/fakeLobby.mjs`，讀 `C:/Users/user/workspace/game-lobby/public` 的登入頁與 SDK，可用 `LOBBY_PUBLIC` 改）、cycling API 8797、遊戲頁 3176。截圖與 `roundtrip.json` 寫到 `docs/screenshots/lobby-sso/`。測試大廳只在本機，不連正式大廳。
+會同時開三台：大廳 8800（`tests/lobby/startLobby.mjs` 在 `LOBBY_DIR` 以 `wrangler dev` 執行 game-lobby 原始碼）、cycling API 8797、遊戲頁 3176。截圖與 `roundtrip.json` 寫到 `docs/screenshots/lobby-sso/`。
 
-## 實測結果（2026-12-07，`npm run test:lobby` 1 passed）
+## 本機實測結果（2026-12-08，`npm run test:lobby` 1 passed）
 
 | 步驟 | 結果 | 截圖 |
 |---|---|---|
-| 預設本機模式，可直接開始遊戲 | ✅ | `01-local-mode-default.png` |
+| `#local` 本機模式，可直接開始遊戲 | ✅ | `01-local-mode.png` |
 | 大廳模式未登入只顯示登入按鈕 | ✅ | `02-lobby-signed-out.png` |
-| 在測試大廳註冊後回來，名稱唯讀、戰績全 0 | ✅ | `03-lobby-register.png`、`04-signed-in-setup.png` |
+| 在大廳註冊後回來，名稱唯讀、戰績全 0 | ✅ | `03-lobby-register.png`、`04-signed-in-setup.png` |
 | 山路賽道、爬坡手、2 位 AI 開賽；請求只有三個欄位；重新整理回到同一場 | ✅ | `05-race-started.png` |
 | 作弊：不支援的動作 400、舊 `raceId` 409、不存在的車手 400、4 位 AI 400；比賽與戰績不變 | ✅ | — |
 | 另一帳號用別人的 `raceId` 得 409、冒名被忽略、對方比賽不變 | ✅ | `06-other-account.png` |
-| 在畫面上比完一場（20 回合），顯示結果、戰績出賽 1 完賽 1；結束後再送行動 400；再比一場回到設定 | ✅ | `07-race-in-progress.png`、`08-race-results.png`、`09-race-again-setup.png` |
+| 在畫面上比完一場（21 回合），顯示結果、戰績出賽 1 完賽 1；結束後再送行動 400；再比一場回到設定 | ✅ | `07-race-in-progress.png`、`08-race-results.png`、`09-race-again-setup.png` |
+| 一場接一場比到玩家獲勝（第 1 場，24 回合）：結果顯示「你贏得這場比賽！」，勝場 1、最快獲勝回合 24 | ✅ | `09b-player-win.png` |
+| 同一張票證第二次使用回 401「票證已使用過」 | ✅ | — |
 | 錯票：沒帶票、亂碼、竄改簽章、竄改帳號、其他遊戲、未知金鑰都是 401；畫面顯示「票證簽章無效」，重新讀取後恢復 | ✅ | `10-ui-tampered-ticket.png` |
 | 登出後回到未登入，大廳不再簽票 | ✅ | `11-logged-out.png` |
 | 重新登入，戰績與比賽結果都在 | ✅ | `12-relogin-stats-kept.png` |
@@ -86,7 +89,7 @@
 
 | 項目 | 值 |
 |---|---|
-| 網址 | `https://cycling-strategy.yanchen.app/`（大廳帳號模式 `/#lobby`） |
+| 網址 | `https://cycling-strategy.yanchen.app/`（大廳帳號模式；本機模式 `/#local`） |
 | Worker | `cycling-api`，`server/wrangler.toml`；`[assets]` 服務 `build/`，只有 `/api/*` 進 Worker |
 | 自訂網域 | `routes` 的 `custom_domain`，大廳 cookie 是 `SameSite=Lax`、`Domain=.yanchen.app`，遊戲頁必須在 `*.yanchen.app` |
 | 自動部署 | 推上 `main` 跑 `.github/workflows/deploy.yml`：`npm ci` → `npm run test:server` → `npm run build` → `wrangler deploy`，需要 repo secret `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` |
@@ -98,6 +101,5 @@
 ## 未驗
 
 - 真的大廳（game.yanchen.app）與 Cloudflare 上的 Worker、Durable Object。
-- 玩家獲勝與「最快獲勝回合」只有服務端單元測試；端對端那場由 AI 獲勝。
 - 過期票證只有單元測試，端對端沒有等 5 分鐘。
-- `npm run test:lobby` 需要本機的大廳登入頁與 SDK，沒有放進 PR 的 CI。
+- `npm run test:lobby` 需要 game-lobby 原始碼（`LOBBY_DIR`），沒有放進 PR 的 CI。

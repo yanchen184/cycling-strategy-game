@@ -45,5 +45,5 @@ jobs:
 
       - name: Smoke check
         run: |
-          test "$(curl -fsS https://cycling-strategy.yanchen.app/ | grep -c '<div id="root">')" -ge 1
-          test "$(curl -s -o /dev/null -w '%{http_code}' https://cycling-strategy.yanchen.app/api/me)" = 401
+          test "$(curl -fsS --retry 12 --retry-delay 10 --retry-all-errors https://cycling-strategy.yanchen.app/ | grep -c '<div id="root">')" -ge 1
+          test "$(curl -s --retry 12 --retry-delay 10 --retry-all-errors -o /dev/null -w '%{http_code}' https://cycling-strategy.yanchen.app/api/me)" = 401
