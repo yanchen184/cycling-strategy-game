@@ -32,6 +32,11 @@ const TableHeader = styled.th`
   color: white;
   text-align: left;
   border-bottom: 2px solid #2c3e50;
+  @media (max-width: 480px) {
+    padding: 8px 3px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
 `;
 
 const TableRow = styled.tr`
@@ -47,6 +52,11 @@ const TableRow = styled.tr`
 const TableCell = styled.td`
   padding: 12px;
   border-bottom: 1px solid #ddd;
+  @media (max-width: 480px) {
+    padding: 8px 3px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
 `;
 
 const RankCell = styled(TableCell)`
@@ -179,7 +189,7 @@ const GameOver = ({ onStateChange, gameConfig }) => {
           {results.map((player, index) => (
             <TableRow key={player.id}>
               <RankCell rank={index + 1}>#{index + 1}</RankCell>
-              <TableCell>玩家 {player.id}</TableCell>
+              <TableCell>玩家 {player.id}{player.isAI ? '（AI）' : ''}</TableCell>
               <TableCell>{player.character.name}</TableCell>
               <TableCell>{player.position.toFixed(1)}</TableCell>
               <TableCell>{player.energy.toFixed(0)}%</TableCell>

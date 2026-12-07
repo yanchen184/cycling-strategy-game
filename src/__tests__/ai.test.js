@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import App from '../App';
 import GameBoard from '../components/GameBoard';
+import GameOver from '../components/GameOver';
 import rootReducer from '../store/reducer';
 import { CHARACTER_TYPES, PLAYER_ACTIONS, SEGMENT_TYPES, WEATHER_CONDITIONS } from '../utils/constants';
 import { AI_TURN_DELAY_MS, chooseAiAction } from '../utils/raceRules';
@@ -99,7 +100,7 @@ test('[AI-04] AI 先到終點時比賽結束', () => {
   const players = [rider(1, { isAI: false }), rider(2, { isAI: true, position: 19 })];
   const store = createStore(rootReducer, { ...initial, players });
   const onStateChange = jest.fn();
-  render(
+  const { unmount } = render(
     <Provider store={store}>
       <GameBoard onStateChange={onStateChange} gameConfig={{ trackType: 'standard' }} />
     </Provider>,
@@ -109,4 +110,9 @@ test('[AI-04] AI 先到終點時比賽結束', () => {
   flush(() => { jest.advanceTimersByTime(AI_TURN_DELAY_MS); });
   expect(onStateChange).toHaveBeenCalledTimes(1);
   expect(onStateChange.mock.calls[0][1].results[0].id).toBe(2);
+  const resultConfig = onStateChange.mock.calls[0][1];
+  unmount();
+  render(<GameOver onStateChange={jest.fn()} gameConfig={resultConfig} />);
+  expect(screen.getByText('玩家 2（AI）')).toBeInTheDocument();
+  expect(screen.getByText('玩家 1')).toBeInTheDocument();
 });
