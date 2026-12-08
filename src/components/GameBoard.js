@@ -6,8 +6,7 @@ import styled from 'styled-components';
 import { 
   GAME_STATES, 
   SEGMENT_TYPES, 
-  PLAYER_ACTIONS,
-  WEATHER_CONDITIONS
+  PLAYER_ACTIONS
 } from '../utils/constants';
 
 // Import actions
@@ -22,8 +21,8 @@ import {
 } from '../store/actions';
 
 // Import utils
-import { generateTrack } from '../utils/trackUtils';
-import { AI_TURN_DELAY_MS, canAfford, chooseAiAction, effectsFor } from '../utils/raceRules';
+import { AI_TURN_DELAY_MS, canAfford, chooseAiAction } from '../utils/raceRules';
+import { ACTION_NAMES, describeEvent, rankPlayers, resolveAction, rollCourse } from '../utils/raceEngine';
 
 const GameContainer = styled.div`
   display: flex;
@@ -278,9 +277,9 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   const trackType = gameConfig.trackType || 'standard';
 
   useEffect(() => {
-    dispatch(setTrack(generateTrack(trackType)));
-    const weatherOptions = Object.values(WEATHER_CONDITIONS);
-    dispatch(setWeather(weatherOptions[Math.floor(Math.random() * weatherOptions.length)]));
+    const course = rollCourse(trackType);
+    dispatch(setTrack(course.track));
+    dispatch(setWeather(course.weather));
   }, [dispatch, trackType]);
 
   useEffect(() => {
@@ -297,29 +296,22 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
     setSelectedAction(action);
   };
   
-  const effects = (action, player) => effectsFor(action, player, track, weather, players);
   const affordable = (action, player) => canAfford(action, player, track, weather, players);
 
   const executeAction = (action, player) => {
     if (!action || !player || !affordable(action, player)) return;
 
-    const { moveDistance, energyChange } = effects(action, player);
-    const newPosition = Math.min(player.position + moveDistance, track.length);
-    dispatch(updatePlayerPosition(player.id, newPosition));
+    const { state, event } = resolveAction({ players, track, weather, activePlayerId, turn: currentTurn }, action);
+    const moved = state.players.find(p => p.id === player.id);
+    dispatch(updatePlayerPosition(player.id, moved.position));
+    dispatch(updatePlayer(player.id, { energy: moved.energy, finishMargin: moved.finishMargin }));
+    describeEvent(playerLabel(player), event).forEach(line => dispatch(addGameLog(line)));
 
-    const newEnergy = Math.max(0, Math.min(100, player.energy + energyChange));
-    dispatch(updatePlayer(player.id, { energy: newEnergy }));
-
-    const actionName = getActionName(action);
-    dispatch(addGameLog(`${playerLabel(player)} 使用了 ${actionName}，移動了 ${moveDistance.toFixed(1)} 格，耐力變化 ${energyChange > 0 ? '+' : ''}${energyChange.toFixed(0)}%`));
-
-    if (newPosition >= track.length) {
-      dispatch(addGameLog(`${playerLabel(player)} 到達了終點！`));
-      endGame(players.map(p => (
-        p.id === player.id ? { ...p, position: newPosition, energy: newEnergy } : p
-      )));
+    if (state.finished) {
+      endGame(state.results);
     } else {
-      moveToNextPlayer();
+      if (state.turn !== currentTurn) dispatch(incrementTurn());
+      dispatch(setActivePlayer(state.activePlayerId));
     }
 
     setSelectedAction(null);
@@ -341,54 +333,14 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
   }, [aiTurnKey]);
 
   /**
-   * Move to the next player's turn
-   */
-  const moveToNextPlayer = () => {
-    const currentIndex = players.findIndex(player => player.id === activePlayerId);
-    let nextIndex = (currentIndex + 1) % players.length;
-    
-    // Skip players who have finished
-    while (players[nextIndex].position >= track.length && nextIndex !== currentIndex) {
-      nextIndex = (nextIndex + 1) % players.length;
-    }
-    
-    // If we're back to the first player, increment turn
-    if (nextIndex === 0) {
-      dispatch(incrementTurn());
-    }
-    
-    // Set next active player
-    dispatch(setActivePlayer(players[nextIndex].id));
-  };
-  
-  /**
    * End the game and transition to results screen
    */
   const endGame = (finalPlayers) => {
-    const results = [...finalPlayers].sort((a, b) => b.position - a.position);
-    
-    // Transition to game over screen with results
     onStateChange(GAME_STATES.GAME_OVER, {
       ...gameConfig,
-      results,
+      results: rankPlayers(finalPlayers),
       turns: currentTurn
     });
-  };
-  
-  /**
-   * Get readable name for action
-   * @param {string} actionType - Action type constant
-   * @returns {string} - Human-readable action name
-   */
-  const getActionName = (actionType) => {
-    switch (actionType) {
-      case PLAYER_ACTIONS.SPRINT: return '短衝';
-      case PLAYER_ACTIONS.CONSERVE: return '保存體力';
-      case PLAYER_ACTIONS.DRAFT: return '借力';
-      case PLAYER_ACTIONS.ATTACK: return '攻擊';
-      case PLAYER_ACTIONS.RECOVER: return '恢復';
-      default: return '未知動作';
-    }
   };
   
   /**
@@ -490,7 +442,7 @@ const GameBoard = ({ onStateChange, gameConfig }) => {
                         disabled={activePlayer.position >= track.length || !affordable(action, activePlayer)}
                         style={{ backgroundColor: selectedAction === action ? '#2980b9' : undefined }}
                       >
-                        {getActionName(action)}
+                        {ACTION_NAMES[action]}
                       </ActionButton>
                     ))}
                     

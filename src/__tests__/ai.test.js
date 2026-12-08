@@ -27,13 +27,19 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('[AI-01] AI 能量充足時選前進最多、且行動後能量不低於保留值的行動', () => {
+test('[AI-01] AI 選「此行動加恢復」平均每回合前進最多、且行動後能量不低於保留值的行動', () => {
   expect(choose(rider(2))).toBe(PLAYER_ACTIONS.SPRINT);
   expect(choose(rider(2, { energy: 30 }))).toBe(PLAYER_ACTIONS.CONSERVE);
 });
 
 test('[AI-01] AI 前方 1.5 格內有人且能量不足短衝時借力', () => {
   expect(choose(rider(2, { energy: 35 }), [rider(1, { position: 1 })])).toBe(PLAYER_ACTIONS.DRAFT);
+});
+
+test('[AI-01] AI 不恢復就能到終點時，用光保留值選前進最多的行動', () => {
+  expect(choose(rider(2, { energy: 30, position: 18 }))).toBe(PLAYER_ACTIONS.SPRINT);
+  expect(choose(rider(2, { energy: 20, position: 19 }))).toBe(PLAYER_ACTIONS.SPRINT);
+  expect(choose(rider(2, { energy: 30, position: 10 }))).toBe(PLAYER_ACTIONS.CONSERVE);
 });
 
 test('[AI-01] AI 能量低到沒有行動能保住保留值時恢復', () => {

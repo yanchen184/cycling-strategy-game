@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import GameShell from '../lobby/GameShell';
 import { CHARACTER_TYPES, WEATHER_CONDITIONS } from '../utils/constants';
+import { effectsFor } from '../utils/raceRules';
 import * as client from '../lobby/lobbyClient';
 
 jest.mock('../lobby/lobbyClient', () => {
@@ -13,6 +14,7 @@ jest.mock('../lobby/lobbyClient', () => {
   }
   return {
     CYCLING_API: 'http://api.test',
+    LOBBY_ORIGIN: 'http://lobby.test',
     LobbyApiError,
     lobbySession: jest.fn(),
     fetchMe: jest.fn(),
@@ -138,10 +140,26 @@ describe('大廳模式', () => {
     await renderLobby();
     expect(await screen.findByTestId('race-me')).toHaveTextContent('阿明 － 短衝型選手');
     expect(screen.getByTestId('race-execute')).toBeDisabled();
+    expect(screen.getByTestId('race-status')).toHaveTextContent('輪到你');
     fireEvent.click(screen.getByTestId('race-action-SPRINT'));
+    expect(screen.getByTestId('race-execute')).toHaveTextContent('執行「短衝」');
     fireEvent.click(screen.getByTestId('race-execute'));
     await waitFor(() => expect(client.sendAction).toHaveBeenCalledWith('race-1', 'SPRINT'));
     await waitFor(() => expect(screen.getByTestId('race-turn')).toHaveTextContent('2'));
+  });
+
+  it('行動按鈕預覽本路段的前進格數與能量變化，車手列表依位置排序並標出自己', async () => {
+    const current = race({ players: [rider(1, 'SPRINTER', false, 2, 80), rider(2, 'CLIMBER', true, 5.5, 60)] });
+    signedIn(current);
+    await renderLobby();
+    const me = current.players[0];
+    const sprint = effectsFor('SPRINT', me, current.track, current.weather, current.players);
+    const preview = `+${sprint.moveDistance.toFixed(1)} 格 · 能量 −${Math.abs(sprint.energyChange).toFixed(0)}`;
+    expect(await screen.findByTestId('race-action-SPRINT')).toHaveTextContent(preview);
+    const rows = screen.getByTestId('race-standings').querySelectorAll('li');
+    expect(rows[0]).toHaveTextContent('玩家 2（AI）');
+    expect(rows[0]).toHaveTextContent('能量 60%');
+    expect(rows[1]).toHaveTextContent('阿明你');
   });
 
   it('耐力不夠的行動不能選', async () => {
@@ -162,6 +180,7 @@ describe('大廳模式', () => {
     await renderLobby();
     expect(await screen.findByTestId('race-outcome')).toHaveTextContent('你贏得這場比賽！');
     expect(screen.getByTestId('race-results')).toHaveTextContent('玩家 2（AI）');
+    expect(screen.getByTestId('race-to-lobby')).toHaveAttribute('href', 'http://lobby.test');
     fireEvent.click(screen.getByTestId('race-again'));
     expect(screen.getByTestId('race-setup')).toBeInTheDocument();
   });

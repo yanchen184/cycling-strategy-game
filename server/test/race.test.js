@@ -70,14 +70,15 @@ describe('行動', () => {
     expectError(() => applyAction({ ...race(), activePlayerId: 2 }, EMPTY_STATS, 'SPRINT'), 409, '還沒輪到你');
   });
 
-  it('一路打到終點，名次依位置排序，戰績記入完賽', () => {
+  it('一路打到終點，跑完該輪才結束，名次依過線距離與位置排序，戰績記入完賽', () => {
     let r = race();
     let stats = { ...EMPTY_STATS };
     for (let i = 0; i < 200 && !r.finished; i += 1) ({ race: r, stats } = applyAction(r, stats, nextAction(r)));
     assert.equal(r.finished, true);
     assert.ok(r.log.length <= RACE_LOG_LIMIT);
-    assert.match(r.log.at(-1), /到達了終點！$/);
+    assert.ok(r.log.some((line) => /到達了終點！$/.test(line)));
     assert.equal(r.results[0].position, r.track.length);
+    assert.ok(r.results[0].finishMargin >= 0);
     assert.equal(r.winnerId, r.results[0].id);
     assert.ok(r.results.every((p, i, all) => i === 0 || all[i - 1].position >= p.position));
     assert.equal(stats.finished, 1);
