@@ -13,8 +13,11 @@ import { GAME_STATES } from './utils/constants';
 // Current version
 const VERSION = 'v0.2.0';
 
-/** toolbar 顯示在遊戲區上方；有 children 時（大廳模式）取代本機遊戲流程。 */
-function App({ toolbar = null, children = null }) {
+/**
+ * toolbar 顯示在遊戲區上方；headerBar 顯示在頁首同一列（大廳模式的模式分頁與帳號列），此時不顯示頁尾。
+ * 有 children 時（大廳模式）取代本機遊戲流程。
+ */
+function App({ toolbar = null, headerBar = null, children = null }) {
   // Track current game state
   const [gameState, setGameState] = useState(GAME_STATES.MAIN_MENU);
   
@@ -63,18 +66,23 @@ function App({ toolbar = null, children = null }) {
   };
 
   return (
-    <div className="App">
+    <div className={headerBar ? 'App App--bar' : 'App'}>
       <header className="App-header">
-        <h1>自行車策略</h1>
-        <div className="version-display">{VERSION}</div>
+        <div className="App-brand">
+          <h1>自行車策略</h1>
+          <div className="version-display">{VERSION}</div>
+        </div>
+        {headerBar}
       </header>
       <main className="game-container">
         {toolbar}
         {children ?? renderGameState()}
       </main>
-      <footer className="App-footer">
-        <p>© 2025 自行車策略</p>
-      </footer>
+      {!headerBar && (
+        <footer className="App-footer">
+          <p>© 2025 自行車策略</p>
+        </footer>
+      )}
     </div>
   );
 }
