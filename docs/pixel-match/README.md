@@ -69,8 +69,8 @@
 | `targets/desktop-race.png` | 桌機 對局中 | ✅ 1440x900 | 一屏放下 20 格賽道＋行動＋排名＋紀錄；「恢復」能量畫成 -20、我的狀態位置 8 與排名第 11 格不一致，實作以程式數值為準 |
 | `targets/desktop-results.png` | 桌機 結算 | ✅ 1440x900 | 盤點 C 全部區域都有 |
 | `targets/mobile-race.png` | 手機 對局中 | ✅ 390x844 | 行動區在首屏、賽道從首屏底部接續；排名與紀錄在下方捲動區，未入鏡 |
-| `targets/mobile-setup.png` | 手機 大廳進入 | ❌ 未生成 | Codex 額度用完（2026-12-08 21:2x），可用時間 2026-12-09 01:09 |
-| `targets/mobile-results.png` | 手機 結算 | ❌ 未生成 | 同上 |
+| `targets/mobile-setup.png` | 手機 大廳進入 | ✅ 390x844（2026-12-09 01:20） | 盤點 A 全部區域都有、開始比賽在首屏；帳號列只畫勝場（同手機對局稿）；對手下拉畫成約 30px 高，低於 44px 觸控規則，實作維持 44px |
+| `targets/mobile-results.png` | 手機 結算 | ❌ 未生成 | Codex 額度再次用完（2026-12-09 01:2x），恢復時間 06:16 |
 
 行動按鈕的格數與能量是示意值；實際值由 `src/lobby/LobbyRaceBoard.js` 依路段、天氣、車手計算，到小數一位。
 
