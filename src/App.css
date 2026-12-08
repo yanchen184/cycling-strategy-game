@@ -92,7 +92,7 @@
 
 @media (max-width: 760px) {
   .App--bar .App-header {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
       "brand logout"
       "tabs account";
