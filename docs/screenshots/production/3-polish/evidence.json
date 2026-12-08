@@ -1,0 +1,84 @@
+{
+  "stage": "3-polish",
+  "startedAt": "2026-12-08T08:05:38.972Z",
+  "checks": {
+    "lobbyLogin": {
+      "accountName": "BJ驗收A-ib7qd"
+    },
+    "card": {
+      "status": "可遊玩",
+      "hasPlayLink": true,
+      "href": "https://cycling-strategy.yanchen.app/"
+    },
+    "identity": {
+      "resumedFinishedRace": false,
+      "gameUrl": "https://cycling-strategy.yanchen.app/",
+      "playerName": "BJ驗收A-ib7qd",
+      "readonly": true,
+      "statsBefore": "出賽0完賽0勝場0最快獲勝回合—"
+    },
+    "fullRace": {
+      "raceId": "ececa2e5-69a0-4dc0-b46c-7e1d41354e19",
+      "steps": 28,
+      "tally": {
+        "SPRINT": 2,
+        "DRAFT": 12,
+        "CONSERVE": 4,
+        "RECOVER": 10
+      },
+      "turns": 28,
+      "won": false,
+      "results": [
+        {
+          "name": "玩家 2",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 20
+        },
+        {
+          "name": "玩家 3",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 20
+        },
+        {
+          "name": "BJ驗收A-ib7qd",
+          "isAI": false,
+          "character": "SPRINTER",
+          "position": 19.73
+        }
+      ],
+      "stats": "出賽1完賽1勝場0最快獲勝回合—"
+    },
+    "logout": {
+      "gameStatus": "signed-out",
+      "lobbySessionUser": null,
+      "lobbyShowsLogin": true
+    }
+  },
+  "account": {
+    "name": "BJ驗收A-ib7qd",
+    "registeredThisRun": false
+  },
+  "entry": "card",
+  "result": "pass",
+  "finishedAt": "2026-12-08T08:06:00.896Z",
+  "screenshots": [
+    "docs/screenshots/production/3-polish/01-lobby-home-1440.png",
+    "docs/screenshots/production/3-polish/01-lobby-home-390.png",
+    "docs/screenshots/production/3-polish/02-lobby-card-1440.png",
+    "docs/screenshots/production/3-polish/02-lobby-card-390.png",
+    "docs/screenshots/production/3-polish/03-game-signed-in-1440.png",
+    "docs/screenshots/production/3-polish/03-game-signed-in-390.png",
+    "docs/screenshots/production/3-polish/04-race-started-1440.png",
+    "docs/screenshots/production/3-polish/04-race-started-390.png",
+    "docs/screenshots/production/3-polish/05-race-in-progress-1440.png",
+    "docs/screenshots/production/3-polish/05-race-in-progress-390.png",
+    "docs/screenshots/production/3-polish/06-race-results-1440.png",
+    "docs/screenshots/production/3-polish/06-race-results-390.png",
+    "docs/screenshots/production/3-polish/07-game-logged-out-1440.png",
+    "docs/screenshots/production/3-polish/07-game-logged-out-390.png",
+    "docs/screenshots/production/3-polish/08-lobby-logged-out-1440.png",
+    "docs/screenshots/production/3-polish/08-lobby-logged-out-390.png"
+  ]
+}
