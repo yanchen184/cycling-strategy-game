@@ -48,6 +48,81 @@
   font-weight: bold;
 }
 
+/* 大廳模式：頁首一列放標題、模式分頁、帳號列 */
+.App--bar .App-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 0 20px 0 24px;
+  box-sizing: border-box;
+}
+
+.App-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  justify-content: center;
+}
+
+.App--bar .App-brand {
+  justify-content: flex-start;
+}
+
+.App--bar .App-header h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.App--bar .version-display {
+  position: static;
+  background: none;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: #c6d0da;
+}
+
+.App--bar .game-container {
+  padding: 20px 18px;
+}
+
+@media (max-width: 760px) {
+  .App--bar .App-header {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "brand logout"
+      "tabs account";
+    gap: 0 12px;
+    padding: 0 12px;
+    background: linear-gradient(#2c3e50 0 48px, transparent 48px);
+    color: #2c3e50;
+  }
+
+  .App--bar .App-brand {
+    grid-area: brand;
+    height: 48px;
+    align-items: center;
+    color: #fff;
+  }
+
+  .App--bar .App-header h1 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .App--bar .version-display {
+    display: none;
+  }
+
+  .App--bar .game-container {
+    padding: 12px;
+  }
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .App-header h1 {

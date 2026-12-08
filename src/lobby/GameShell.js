@@ -33,7 +33,7 @@ export default function GameShell() {
   if (mode === 'lobby') {
     return (
       <LobbyProvider key="lobby">
-        <App toolbar={<>{tabs}<LobbyAccountBar /></>}>
+        <App headerBar={<>{tabs}<LobbyAccountBar /></>}>
           <LobbyRace />
         </App>
       </LobbyProvider>

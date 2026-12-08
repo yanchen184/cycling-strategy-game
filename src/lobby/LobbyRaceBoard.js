@@ -41,7 +41,7 @@ function Track({ race, meId }) {
       <h3 className="race-panel-title">賽道</h3>
       {race.track.map((segment, index) => (
         <div key={index} className={`race-segment segment-${segment.type}`}>
-          <span className="race-segment-name">{index + 1}　{SEGMENT_NAMES[segment.type]}</span>
+          <span className="race-segment-name"><b>{index + 1}</b>{SEGMENT_NAMES[segment.type]}</span>
           <div className="race-lane">
             <SegmentMarkers
               riders={race.players.filter((player) => Math.min(Math.floor(player.position), race.track.length - 1) === index)}
@@ -51,7 +51,7 @@ function Track({ race, meId }) {
           </div>
         </div>
       ))}
-      <div className="race-finish-line">終點（第 {race.track.length} 格）</div>
+      <div className="race-finish-line"><span>終點（第 {race.track.length} 格）</span></div>
     </div>
   );
 }
@@ -60,19 +60,19 @@ function Standings({ race, meId }) {
   const riders = [...race.players].sort((a, b) => b.position - a.position);
   return (
     <div className="lobby-panel race-standings" data-testid="race-standings">
-      <h3 className="race-panel-title">車手</h3>
+      <h3 className="race-panel-title">車手排名</h3>
       <ol>
         {riders.map((player) => (
-          <li key={player.id} className={player.id === race.activePlayerId ? 'race-standing-active' : undefined}>
+          <li
+            key={player.id}
+            className={[player.id === meId && 'race-standing-me', player.id === race.activePlayerId && 'race-standing-active']
+              .filter(Boolean).join(' ') || undefined}
+          >
             <i className="race-dot" style={{ backgroundColor: playerColor(player.id) }}>{player.id}</i>
-            <span className="race-standing-name">
-              <strong>{playerLabel(player)}{player.id === meId && <em>你</em>}</strong>
-              <small>{player.character.name}</small>
-            </span>
-            <span className="race-standing-numbers">
-              <strong>{player.position.toFixed(1)}</strong>
-              <small>能量 {player.energy.toFixed(0)}%</small>
-            </span>
+            <strong className="race-standing-name">{playerLabel(player)}{player.id === meId && <em>你</em>}</strong>
+            <small className="race-standing-type">{player.character.name}</small>
+            <span className="race-standing-position">{player.position.toFixed(1)} 格</span>
+            <span className="race-standing-energy"><span className="visually-hidden">能量 </span>{player.energy.toFixed(0)}%</span>
           </li>
         ))}
       </ol>
@@ -90,7 +90,7 @@ function ActionButton({ action, effect, affordable, selected, disabled, onSelect
       disabled={disabled}
       onClick={onSelect}
     >
-      <span>{ACTION_NAMES[action]}</span>
+      <strong>{ACTION_NAMES[action]}</strong>
       <small>
         {affordable ? `${signed(effect.moveDistance, 1)} 格 · 能量 ${signed(effect.energyChange)}` : '能量不足'}
       </small>
@@ -99,9 +99,9 @@ function ActionButton({ action, effect, affordable, selected, disabled, onSelect
 }
 
 function turnStatus(busy, myTurn) {
-  if (busy) return '送出中，AI 接著行動…';
-  if (myTurn) return '輪到你：選一個行動，再按執行';
-  return 'AI 行動中…';
+  if (busy) return '送出中…';
+  if (myTurn) return '輪到你';
+  return 'AI 行動中';
 }
 
 /** 大廳模式比賽中的畫面：行動按鈕顯示本路段的前進格數與能量變化，數值來自與服務端相同的規則。 */
@@ -125,43 +125,53 @@ export default function LobbyRaceBoard({ race, busy, onAction }) {
         <div><small>回合</small><strong data-testid="race-turn">{race.turn}</strong></div>
         <div><small>賽道類型</small><strong>{TRACK_TYPES[race.trackType].name}</strong></div>
         <div><small>天氣</small><strong>{race.weather.name}</strong></div>
-        <div><small>當前玩家</small><strong>{active ? playerLabel(active) : '—'}</strong></div>
+        <div><small>當前玩家</small><strong>{active ? playerLabel(active) : '—'}{myTurn && '（你）'}</strong></div>
       </div>
       <div className="race-area">
         <Track race={race} meId={me.id} />
-        <div className="lobby-panel race-actions">
-          <div className="race-me">
-            <strong data-testid="race-me">{me.name} － {me.character.name}</strong>
+        <div className="race-side">
+          <div className="lobby-panel race-me">
+            <h3 className="race-panel-title">我的狀態</h3>
+            <div className="race-me-head">
+              <strong data-testid="race-me">{me.name} － {me.character.name}</strong>
+              <p className={`race-status${myTurn && !busy ? ' race-status-go' : ''}`} aria-live="polite" data-testid="race-status">
+                {turnStatus(busy, myTurn)}
+              </p>
+            </div>
             <div className="race-me-numbers">
               <span>位置 <b data-testid="race-position">{me.position.toFixed(1)}</b> / {race.track.length}</span>
-              <span>能量 <b data-testid="race-energy">{me.energy.toFixed(0)}</b>%</span>
+              <span className="race-me-energy">
+                <span className="race-me-energy-text">能量 <b data-testid="race-energy">{me.energy.toFixed(0)}</b>%</span>
+                <span className={`race-energy energy-${energyLevel(me.energy)}`}><span style={{ width: `${me.energy}%` }} /></span>
+              </span>
             </div>
-            <div className={`race-energy energy-${energyLevel(me.energy)}`}><span style={{ width: `${me.energy}%` }} /></div>
           </div>
-          <p className="race-status" aria-live="polite" data-testid="race-status">{turnStatus(busy, myTurn)}</p>
-          <div className="race-action-list">
-            {Object.values(PLAYER_ACTIONS).map((action) => (
-              <ActionButton
-                key={action}
-                action={action}
-                effect={effects[action]}
-                affordable={affordable(action)}
-                selected={selected === action}
-                disabled={!myTurn || busy || !affordable(action)}
-                onSelect={() => setSelected(action)}
-              />
-            ))}
+          <div className="lobby-panel race-actions">
+            <h3 className="race-panel-title">選擇行動</h3>
+            <div className="race-action-list">
+              {Object.values(PLAYER_ACTIONS).map((action) => (
+                <ActionButton
+                  key={action}
+                  action={action}
+                  effect={effects[action]}
+                  affordable={affordable(action)}
+                  selected={selected === action}
+                  disabled={!myTurn || busy || !affordable(action)}
+                  onSelect={() => setSelected(action)}
+                />
+              ))}
+            </div>
+            <button type="button" className="race-execute" data-testid="race-execute" disabled={!myTurn || busy || !selected} onClick={execute}>
+              {selected ? `執行「${ACTION_NAMES[selected]}」` : '執行動作'}
+            </button>
           </div>
-          <button type="button" className="race-execute" data-testid="race-execute" disabled={!myTurn || busy || !selected} onClick={execute}>
-            {selected ? `執行「${ACTION_NAMES[selected]}」` : '執行動作'}
-          </button>
-        </div>
-        <Standings race={race} meId={me.id} />
-        <div className="lobby-panel race-log-panel">
-          <h3 className="race-panel-title">比賽紀錄</h3>
-          <ol className="race-log" data-testid="race-log">
-            {[...race.log].reverse().map((entry, index) => <li key={race.log.length - index}>{entry}</li>)}
-          </ol>
+          <Standings race={race} meId={me.id} />
+          <div className="lobby-panel race-log-panel">
+            <h3 className="race-panel-title">比賽紀錄</h3>
+            <ol className="race-log" data-testid="race-log">
+              {[...race.log].reverse().map((entry, index) => <li key={race.log.length - index}>{entry}</li>)}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
