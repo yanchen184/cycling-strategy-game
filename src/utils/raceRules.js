@@ -93,12 +93,15 @@ const optionsFor = (player, track, weather, players) =>
 
 const farthest = options => options.reduce((best, next) => (next.moveDistance > best.moveDistance ? next : best));
 
+const spendingWithin = (options, energy) =>
+  options.filter(({ energyChange }) => energyChange < 0 && energy + energyChange >= 0);
+
 /** 以目前路段數值、不恢復、每步都選前進最多的行動，能否到終點。 */
 const canFinishWithoutRecovering = (player, options, remaining) => {
   let energy = player.energy;
   let distance = 0;
   while (distance < remaining) {
-    const affordable = options.filter(({ energyChange }) => energy + energyChange >= 0 && energyChange < 0);
+    const affordable = spendingWithin(options, energy);
     if (affordable.length === 0) return false;
     const step = farthest(affordable);
     energy += step.energyChange;
