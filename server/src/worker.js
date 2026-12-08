@@ -4,6 +4,7 @@
  */
 import { createApp, handleAccountRequest } from './api.js';
 import { createLobbyVerifier } from './lobbyTicket.js';
+import { withByteRange } from './media.js';
 
 const ACCOUNT_HEADER = 'x-lobby-account';
 
@@ -34,6 +35,9 @@ export async function forwardToPlayer(env, account, request) {
 
 export default {
   fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith('/media/')) {
+      return env.ASSETS.fetch(new Request(request.url, { method: 'GET' })).then((asset) => withByteRange(request, asset));
+    }
     return appFor(env)(request);
   },
 };
