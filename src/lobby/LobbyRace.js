@@ -85,7 +85,7 @@ function RaceResults({ race, onAgain }) {
       <p className="race-results-summary">共 {race.turn} 回合 · {TRACK_TYPES[race.trackType].name} · {race.weather.name}</p>
       <table>
         <thead>
-          <tr><th>名次</th><th>車手</th><th>終點 / 位置</th><th>剩餘能量</th></tr>
+          <tr><th>名次</th><th>車手</th><th>終點 / 位置</th><th>能量</th></tr>
         </thead>
         <tbody>
           {race.results.map((player, index) => (
