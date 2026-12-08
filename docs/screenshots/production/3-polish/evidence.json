@@ -3,7 +3,7 @@
   "startedAt": "2026-12-08T08:05:38.972Z",
   "checks": {
     "lobbyLogin": {
-      "accountName": "BJ驗收A-ib7qd"
+      "accountName": "<已遮蓋>"
     },
     "card": {
       "status": "可遊玩",
@@ -13,7 +13,7 @@
     "identity": {
       "resumedFinishedRace": false,
       "gameUrl": "https://cycling-strategy.yanchen.app/",
-      "playerName": "BJ驗收A-ib7qd",
+      "playerName": "<已遮蓋>",
       "readonly": true,
       "statsBefore": "出賽0完賽0勝場0最快獲勝回合—"
     },
@@ -42,7 +42,7 @@
           "position": 20
         },
         {
-          "name": "BJ驗收A-ib7qd",
+          "name": "<已遮蓋>",
           "isAI": false,
           "character": "SPRINTER",
           "position": 19.73
@@ -57,7 +57,7 @@
     }
   },
   "account": {
-    "name": "BJ驗收A-ib7qd",
+    "name": "<已遮蓋>",
     "registeredThisRun": false
   },
   "entry": "card",
