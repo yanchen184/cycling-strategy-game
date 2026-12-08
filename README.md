@@ -19,6 +19,19 @@
 - 遊戲王大廳帳號模式（對電腦、保存戰績）：https://cycling-strategy.yanchen.app/
 - 本機模式：https://cycling-strategy.yanchen.app/#local
 
+## 影片
+
+播放頁：https://html.yanchen.app/cycling-strategy-videos/
+
+| 影片 | 長度 | 內容 |
+|------|------|------|
+| [驗收影片](https://cycling-strategy.yanchen.app/media/acceptance.mp4) | 1:27 | 正式環境：大廳登入 → 自行車策略卡片 → 比賽設定 → 打完 21 回合 → 結算 |
+| [宣傳影片](https://cycling-strategy.yanchen.app/media/promo.mp4) | 0:59 | 真實遊戲畫面剪輯，比賽段 1.6 倍速 |
+
+- 本模式為 1 位玩家對 AI，沒有第二位玩家視角。
+- 帳號欄位與 email 在錄影時已遮蓋。
+- 重錄：`tests/video/record.mjs` 錄正式環境，`tests/video/build.mjs` 切片並疊字幕（用法見兩支檔案開頭）。
+
 ## 技術棧
 
 - **前端**: React, Redux, Styled Components
