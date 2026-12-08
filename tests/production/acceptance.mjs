@@ -44,7 +44,7 @@ async function shot(page, name) {
 function loadAccount() {
   if (existsSync(ACCOUNT_FILE)) return { ...JSON.parse(readFileSync(ACCOUNT_FILE, 'utf8')), isNew: false };
   const run = Date.now().toString(36);
-  const account = { name: '自行車驗收', email: `cycling-accept-${run}@example.test`, password: randomBytes(12).toString('base64url') };
+  const account = { name: `驗收-${run}`, email: `accept-${run}@example.test`, password: randomBytes(12).toString('base64url') };
   writeFileSync(ACCOUNT_FILE, JSON.stringify(account));
   return { ...account, isNew: true };
 }
@@ -141,7 +141,7 @@ async function playFullRace(page, account) {
     tally,
     turns: race.turn,
     won,
-    results: race.results.map((p) => ({ name: p.name, isAI: p.isAI, character: p.character.id, position: Number(p.position.toFixed(2)) })),
+    results: race.results.map((p) => ({ name: p.isAI ? p.name : '<玩家>', isAI: p.isAI, character: p.character.id, position: Number(p.position.toFixed(2)) })),
     stats: (await page.getByTestId('lobby-stats').innerText()).replace(/\s+/g, ''),
   };
 }
@@ -151,7 +151,7 @@ const lobbySession = (page) =>
 
 async function main() {
   const account = loadAccount();
-  evidence.account = { name: account.name, registeredThisRun: account.isNew };
+  evidence.account = { registeredThisRun: account.isNew };
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: DESKTOP });
   try {
@@ -160,7 +160,7 @@ async function main() {
     await expect(lobby.locator('#grid article.card').first()).toBeVisible();
     await shot(lobby, '01-lobby-home');
     await signIn(lobby, account);
-    evidence.checks.lobbyLogin = { accountName: await lobby.locator('#account-name').innerText() };
+    evidence.checks.lobbyLogin = { accountNameMatches: (await lobby.locator('#account-name').innerText()) === account.name };
 
     const game = await openGame(context, lobby);
     expect(new URL(game.url()).origin).toBe(GAME_ORIGIN);
@@ -179,7 +179,7 @@ async function main() {
     evidence.checks.identity = {
       resumedFinishedRace,
       gameUrl: game.url(),
-      playerName: await game.getByTestId('lobby-player-name').inputValue(),
+      playerNameMatches: (await game.getByTestId('lobby-player-name').inputValue()) === account.name,
       readonly: (await game.getByTestId('lobby-player-name').getAttribute('readonly')) !== null,
       statsBefore: (await game.getByTestId('lobby-stats').innerText()).replace(/\s+/g, ''),
     };

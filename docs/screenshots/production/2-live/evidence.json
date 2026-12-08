@@ -3,7 +3,7 @@
   "startedAt": "2026-12-07T16:19:34.081Z",
   "checks": {
     "lobbyLogin": {
-      "accountName": "自行車驗收"
+      "accountName": "<已遮蓋>"
     },
     "card": {
       "status": "可遊玩",
@@ -13,7 +13,7 @@
     "identity": {
       "resumedFinishedRace": true,
       "gameUrl": "https://cycling-strategy.yanchen.app/",
-      "playerName": "自行車驗收",
+      "playerName": "<已遮蓋>",
       "readonly": true,
       "statsBefore": "出賽1完賽1勝場0最快獲勝回合—"
     },
@@ -30,7 +30,7 @@
       "won": true,
       "results": [
         {
-          "name": "自行車驗收",
+          "name": "<已遮蓋>",
           "isAI": false,
           "character": "SPRINTER",
           "position": 20
@@ -57,8 +57,8 @@
     }
   },
   "account": {
-    "name": "自行車驗收",
-    "email": "cycling-accept-mxdgocg1@example.test",
+    "name": "<已遮蓋>",
+    "email": "<已遮蓋>",
     "registeredThisRun": false
   },
   "entry": "card",
