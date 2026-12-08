@@ -82,8 +82,8 @@
 .race-setup {
   width: 100%;
   max-width: 912px;
-  margin-top: 14px;
-  padding: 20px 32px 36px;
+  margin-top: 7px;
+  padding: 28px 32px 36px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -91,6 +91,7 @@
 }
 
 .race-setup-head {
+  margin-bottom: -8px;
   text-align: center;
 }
 
@@ -140,7 +141,7 @@
 }
 
 .race-setup legend {
-  margin-bottom: 8px;
+  margin-bottom: 15px;
 }
 
 .character-grid {
@@ -212,6 +213,10 @@
   margin-top: -11px;
 }
 
+.race-setup-field + .race-opponent {
+  margin-top: -6px;
+}
+
 .race-opponent select {
   height: 36px;
 }
@@ -223,7 +228,7 @@
 
 .race-setup .race-primary {
   height: 50px;
-  margin-top: 4px;
+  margin-top: 7px;
   font-size: 22px;
 }
 
@@ -956,22 +961,32 @@
   /* 設定 */
   .race-setup {
     margin-top: 0;
-    padding: 18px 14px 20px;
-    gap: 16px;
+    padding: 12px 14px 16px;
+    gap: 12px;
   }
 
   .race-setup h2 {
     font-size: 28px;
-    line-height: 36px;
+    line-height: 34px;
   }
 
   .race-setup-head p {
-    font-size: 16px;
+    margin-top: 4px;
+    font-size: 15px;
+  }
+
+  .race-setup-field {
+    gap: 6px;
   }
 
   .race-setup-field > span,
   .race-setup legend {
     font-size: 18px;
+    line-height: 24px;
+  }
+
+  .race-setup legend {
+    margin-bottom: 6px;
   }
 
   .race-setup select {
@@ -980,46 +995,62 @@
 
   .character-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .character-choice {
-    min-height: 96px;
-    padding: 10px 12px;
+    min-height: 0;
+    gap: 3px;
+    padding: 9px 12px;
   }
 
   .character-choice strong {
     font-size: 18px;
-    line-height: 24px;
+    line-height: 22px;
   }
 
   .character-choice span {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .character-choice[aria-pressed='true']::after {
+    top: 9px;
+    right: 9px;
   }
 
   .race-opponent {
-    grid-template-columns: auto 1fr;
-    padding: 8px 8px 8px 12px;
+    min-height: 52px;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 4px 6px 4px 12px;
+  }
+
+  .race-opponent,
+  .race-setup-field + .race-opponent {
+    margin-top: -6px;
   }
 
   .race-opponent select {
-    grid-column: 1 / -1;
+    grid-column: auto;
     height: 44px;
   }
 
   .race-opponent span {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .race-setup .race-primary {
-    height: 50px;
+    height: 44px;
+    margin-top: 4px;
     font-size: 20px;
   }
 
   /* 結算 */
   .race-results {
     margin-top: 0;
-    padding: 20px 14px;
+    margin-bottom: auto;
+    padding: 15px 14px;
   }
 
   .race-results h2 {
@@ -1034,17 +1065,17 @@
   }
 
   .race-results table {
-    margin: 18px 0 20px;
+    margin: 18px 0 19px;
   }
 
   .race-results th {
-    height: 40px;
+    height: 38px;
     padding: 0 8px;
     font-size: 14px;
   }
 
   .race-results td {
-    height: 64px;
+    height: 55px;
     padding: 0 8px;
   }
 
@@ -1053,14 +1084,14 @@
   }
 
   .race-medal {
-    width: 32px;
-    height: 32px;
-    font-size: 16px;
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
   }
 
   .race-rider {
     padding-left: 28px !important;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .race-rider .race-dot {
@@ -1086,7 +1117,7 @@
   }
 
   .race-rider strong {
-    font-size: 17px;
+    font-size: 15px;
   }
 
   .race-rider em {
@@ -1097,12 +1128,13 @@
 
   .race-rider small {
     margin-top: 0;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 13px;
+    line-height: 18px;
   }
 
   .race-result-num {
-    font-size: 16px;
+    font-size: 15px;
+    font-weight: 400;
   }
 
   .race-results-actions {
@@ -1110,7 +1142,7 @@
   }
 
   .race-results-actions > * {
-    height: 52px;
+    height: 45px;
     font-size: 18px;
   }
 }
