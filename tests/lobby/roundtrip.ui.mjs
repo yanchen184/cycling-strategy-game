@@ -1,10 +1,11 @@
 /**
  * 大廳帳號端對端實測：大廳 Worker（LOBBY_DIR，wrangler dev）＋本機服務端（localServer.mjs）＋實際遊戲頁。
- * 截圖（桌面 1280px 與手機 390px）與 roundtrip.json 寫到 SCREENSHOT_DIR。
+ * 截圖（桌面 1440px 與手機 390px）與 roundtrip.json 寫到 SCREENSHOT_DIR。
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { API_ORIGIN, GAME_BASE, LOBBY_ORIGIN, SCREENSHOT_DIR } from './lobbyTarget.mjs';
+import { plannerAction } from '../../scripts/simulate.mjs';
 
 const RUN = Date.now().toString(36);
 const PASSWORD = 'cycling-lobby-2026';
@@ -12,11 +13,9 @@ const AUD = 'cycling-strategy';
 const RACES_PATH = '/api/races';
 const ACTIONS_PATH = '/api/races/current/actions';
 const MAX_STEPS = 200;
-const ACTION_ORDER = ['SPRINT', 'ATTACK', 'DRAFT', 'CONSERVE', 'RECOVER'];
-const SPRINT_MIN_ENERGY = 45;
 const MAX_RACES_FOR_WIN = 10;
 const LOGIN_PAGE = /\/login(\.html)?(\?|$)/;
-const DESKTOP = { width: 1280, height: 900 };
+const DESKTOP = { width: 1440, height: 900 };
 const MOBILE = { width: 390, height: 844 };
 const evidence = { run: RUN, lobby: LOBBY_ORIGIN, api: API_ORIGIN, checks: {} };
 const { checks } = evidence;
@@ -112,13 +111,12 @@ async function fromUi(page, path, click) {
   return { status: res.status(), body, request: res.request().postDataJSON() };
 }
 
-/** 選一個可執行的動作：能量夠就短衝或攻擊，否則保存體力或恢復。 */
-async function pickAction(page, energy) {
-  for (const action of ACTION_ORDER) {
-    if ((action === 'SPRINT' || action === 'ATTACK') && energy < SPRINT_MIN_ENERGY) continue;
-    if (await page.getByTestId(`race-action-${action}`).isEnabled()) return action;
-  }
-  return 'RECOVER';
+/** 用模擬報告裡的規劃式 bot 選動作，並確認畫面上這個動作可以按。 */
+async function pickAction(page, race) {
+  const human = race.players.find((p) => !p.isAI);
+  const action = plannerAction(human, race);
+  await expect(page.getByTestId(`race-action-${action}`)).toBeEnabled();
+  return action;
 }
 
 async function act(page, action) {
@@ -126,20 +124,42 @@ async function act(page, action) {
   return fromUi(page, ACTIONS_PATH, () => page.getByTestId('race-execute').click());
 }
 
+/** 同一路段的車手標記彼此不重疊、不超出路段、不蓋到路段名稱；回傳檢查過的標記數。 */
+async function expectMarkersApart(page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  const problems = await page.locator('.race-segment').evaluateAll((segments) => segments.flatMap((segment, index) => {
+    const box = segment.getBoundingClientRect();
+    const nameRight = segment.querySelector('.race-segment-name').getBoundingClientRect().right;
+    const marks = [...segment.querySelectorAll('.race-marker')].map((m) => m.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    return marks.flatMap((m, i) => [
+      ...(m.left < box.left - 0.5 || m.right > box.right + 0.5 ? [`路段 ${index + 1} 標記超出`] : []),
+      ...(m.left < nameRight - 0.5 ? [`路段 ${index + 1} 標記蓋到名稱`] : []),
+      ...(i > 0 && m.left < marks[i - 1].right - 0.5 ? [`路段 ${index + 1} 標記重疊`] : []),
+    ]);
+  }));
+  expect(problems).toEqual([]);
+  return page.locator('.race-marker').count();
+}
+
 /** 從畫面一路選動作、按執行，直到比賽結束。 */
 async function raceToFinish(page, { midShot }) {
   let race = (await me(page)).race;
   const tally = { steps: 0, byAction: {} };
   for (let step = 0; step < MAX_STEPS && !race.finished; step += 1) {
-    const human = race.players.find((p) => !p.isAI);
-    const action = await pickAction(page, human.energy);
+    const action = await pickAction(page, race);
     const result = await act(page, action);
     expect(result.status).toBe(200);
     expect(Object.keys(result.request).sort()).toEqual(['action', 'raceId']);
     race = result.body.race;
     tally.steps += 1;
     tally.byAction[action] = (tally.byAction[action] ?? 0) + 1;
-    if (step === 5 && midShot) await shot(page, midShot);
+    if (!race.finished) await expectMarkersApart(page);
+    if (step === 5 && midShot) {
+      await shot(page, midShot);
+      await page.setViewportSize(MOBILE);
+      checks.markersApartMobile = await expectMarkersApart(page);
+      await page.setViewportSize(DESKTOP);
+    }
   }
   return { race, tally };
 }

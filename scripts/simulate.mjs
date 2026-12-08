@@ -86,6 +86,9 @@ const plannerBot = () => (me, race) => {
 
 const BOTS = { random: randomBot, greedy: greedyBot, planner: plannerBot };
 
+/** 強 bot 的單步決策，給端對端測試照畫面上的比賽選行動。 */
+export const plannerAction = plannerBot();
+
 /** 跑一場：seats 是 [{bot, character}]，第一位先行動。 */
 export function playRace({ seed, trackType, seats }) {
   const rng = createRng(seed);

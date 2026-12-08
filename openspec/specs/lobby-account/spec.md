@@ -85,6 +85,17 @@
 - **WHEN** 在畫面上比到玩家第一個抵達終點
 - **THEN** 結果顯示「你贏得這場比賽！」，勝場加一，最快獲勝回合取較少的回合數
 
+### Requirement: 比賽畫面
+比賽畫面 SHALL 顯示輪到誰（`race-status`）、每個行動在目前路段的前進格數與能量變化（由 `effectsFor` 計算），付不起的行動標「能量不足」且不能選；選好行動後執行鈕顯示行動名稱。車手列表 SHALL 依位置由前到後排序，列出每位車手的能量並標出自己。比賽紀錄 SHALL 最新一筆在最上面。按鈕的點擊高度 SHALL 至少 44px。結果頁 SHALL 有「回到大廳」連到大廳網址與「再比一場」。
+
+#### Scenario: 行動預覽（LOBBY-UI-1）
+- **WHEN** 輪到玩家
+- **THEN** 狀態顯示「輪到你」，每個行動顯示「+x.x 格 · 能量 −n」，選「短衝」後執行鈕顯示「執行「短衝」」
+
+#### Scenario: 結果頁回到大廳（LOBBY-UI-2）
+- **WHEN** 比賽結束
+- **THEN** 結果頁有「回到大廳」連到大廳網址，按「再比一場」回到設定
+
 ### Requirement: 登出
 登出 SHALL 清除大廳登入狀態並回到未登入畫面；重新登入後戰績與比賽仍在。
 
@@ -109,6 +120,7 @@
 |---|---|
 | 驗票、隔離、開賽與行動白名單、戰績、CORS、請求限制 | `server/test/*.test.js`，`npm run test:server` |
 | 畫面行為（模式切換、登入、名稱唯讀、請求欄位、錯票、登出） | `src/__tests__/lobby.test.js` |
-| LOBBY-1 到 LOBBY-9、玩家獲勝、重複使用票證 端對端 | `tests/lobby/roundtrip.ui.mjs`，`LOBBY_DIR=<game-lobby ad2d1fa> npm run test:lobby`，大廳是 game-lobby 原始碼以 `wrangler dev` 在 localhost 執行；桌面與 390px 截圖、`roundtrip.json` 在 `docs/screenshots/lobby-sso/` |
+| LOBBY-1 到 LOBBY-9、LOBBY-UI-1/2、玩家獲勝、重複使用票證 端對端 | `tests/lobby/roundtrip.ui.mjs`，`LOBBY_DIR=<game-lobby 71aa9d3> npm run test:lobby`，大廳是 game-lobby 原始碼以 `wrangler dev` 在 localhost 執行；每一步在 1440x900 檢查按鈕高度至少 44px、賽道標記互不重疊且不蓋到路段名稱，390x844 在比賽中再檢查一次；截圖與 `roundtrip.json` 在 `docs/screenshots/lobby-sso/` |
 | Worker 可打包 | `wrangler deploy --dry-run`，綁定 `PLAYERS` Durable Object |
-| 未驗 | 正式大廳 game.yanchen.app 與 Cloudflare 上的 Worker（正式大廳對 `cycling-strategy` 沒登記來源，`/api/ticket` 回 403）；過期票證只有單元測試；登出後未用過的票在 5 分鐘內仍有效 |
+| 正式環境 | `tests/production/acceptance.mjs` 以既有帳號在 game.yanchen.app 登入、比完一場、登出，結果見 `docs/lobby-sso.md`「正式環境驗收」 |
+| 未驗 | 過期票證只有單元測試；登出後未用過的票在 5 分鐘內仍有效 |

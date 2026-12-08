@@ -1,23 +1,12 @@
 import React, { useState } from 'react';
 import { useLobby } from './LobbyProvider';
-import { CHARACTER_TYPES, PLAYER_ACTIONS, TRACK_TYPES } from '../utils/constants';
-import { canAfford } from '../utils/raceRules';
+import { LOBBY_ORIGIN } from './lobbyClient';
+import { CHARACTER_TYPES, TRACK_TYPES } from '../utils/constants';
+import LobbyRaceBoard from './LobbyRaceBoard';
+import { playerLabel } from './raceLabels';
 import './LobbyRace.css';
 
 const MAX_OPPONENTS = 3;
-const ACTION_NAMES = {
-  [PLAYER_ACTIONS.SPRINT]: '短衝',
-  [PLAYER_ACTIONS.CONSERVE]: '保存體力',
-  [PLAYER_ACTIONS.DRAFT]: '借力',
-  [PLAYER_ACTIONS.ATTACK]: '攻擊',
-  [PLAYER_ACTIONS.RECOVER]: '恢復',
-};
-const SEGMENT_NAMES = { FLAT: '平路', UPHILL: '上坡', DOWNHILL: '下坡', SHARP_TURN: '急轉彎', SPRINT: '衝刺點' };
-const PLAYER_COLORS = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6'];
-
-const playerColor = (id) => PLAYER_COLORS[(id - 1) % PLAYER_COLORS.length];
-const playerLabel = (player) => (player.isAI ? `玩家 ${player.id}（AI）` : player.name);
-const energyLevel = (energy) => (energy > 70 ? 'high' : energy > 30 ? 'mid' : 'low');
 
 function RaceSetup({ onStart, busy }) {
   const [trackType, setTrackType] = useState('standard');
@@ -76,83 +65,9 @@ function RaceSetup({ onStart, busy }) {
   );
 }
 
-function Track({ race }) {
-  return (
-    <div className="lobby-panel race-track" data-testid="race-track">
-      {race.track.map((segment, index) => (
-        <div key={index} className={`race-segment segment-${segment.type}`}>
-          <span>{SEGMENT_NAMES[segment.type]}</span>
-          {race.players
-            .filter((player) => Math.floor(player.position) === index)
-            .map((player) => (
-              <i
-                key={player.id}
-                className="race-marker"
-                title={playerLabel(player)}
-                style={{ left: `${(player.position - index) * 100}%`, backgroundColor: playerColor(player.id) }}
-              />
-            ))}
-        </div>
-      ))}
-      <div className="race-finish-line">終點（第 {race.track.length} 格）</div>
-    </div>
-  );
-}
-
-function RaceBoard({ race, busy, onAction }) {
-  const [selected, setSelected] = useState(null);
-  const me = race.players.find((p) => !p.isAI);
-  const active = race.players.find((p) => p.id === race.activePlayerId);
-  const myTurn = active && !active.isAI;
-  const affordable = (action) => canAfford(action, me, race.track, race.weather, race.players);
-  const execute = () => {
-    const action = selected;
-    setSelected(null);
-    onAction(action);
-  };
-
-  return (
-    <section className="race-board" data-testid="race-board">
-      <div className="lobby-panel race-info">
-        <div><small>回合</small><strong data-testid="race-turn">{race.turn}</strong></div>
-        <div><small>賽道類型</small><strong>{TRACK_TYPES[race.trackType].name}</strong></div>
-        <div><small>天氣</small><strong>{race.weather.name}</strong></div>
-        <div><small>當前玩家</small><strong>{active ? playerLabel(active) : '—'}</strong></div>
-      </div>
-      <div className="race-area">
-        <Track race={race} />
-        <div className="race-side">
-          <div className="lobby-panel race-actions">
-            <div className="race-me">
-              <strong data-testid="race-me">{me.name} － {me.character.name}</strong>
-              <div>位置：<span data-testid="race-position">{me.position.toFixed(1)}</span> / {race.track.length}</div>
-              <div>能量：<span data-testid="race-energy">{me.energy.toFixed(0)}</span>%</div>
-              <div className={`race-energy energy-${energyLevel(me.energy)}`}><span style={{ width: `${me.energy}%` }} /></div>
-            </div>
-            {Object.values(PLAYER_ACTIONS).map((action) => (
-              <button
-                key={action}
-                type="button"
-                className="race-action"
-                aria-pressed={selected === action}
-                data-testid={`race-action-${action}`}
-                disabled={!myTurn || busy || !affordable(action)}
-                onClick={() => setSelected(action)}
-              >
-                {ACTION_NAMES[action]}
-              </button>
-            ))}
-            <button type="button" className="race-execute" data-testid="race-execute" disabled={!myTurn || busy || !selected} onClick={execute}>
-              執行動作
-            </button>
-          </div>
-          <ol className="lobby-panel race-log" data-testid="race-log">
-            {race.log.map((entry, index) => <li key={index}>{entry}</li>)}
-          </ol>
-        </div>
-      </div>
-    </section>
-  );
+function finishText(player, trackLength) {
+  if (player.finishMargin !== undefined) return `過線 +${player.finishMargin.toFixed(1)}`;
+  return `${player.position.toFixed(1)} / ${trackLength}`;
 }
 
 function RaceResults({ race, onAgain }) {
@@ -160,24 +75,29 @@ function RaceResults({ race, onAgain }) {
   return (
     <section className="lobby-panel race-results" data-testid="race-results">
       <h2 data-testid="race-outcome">{won ? '你贏得這場比賽！' : '比賽結束'}</h2>
-      <p>共 {race.turn} 回合</p>
+      <p className="race-results-summary">共 {race.turn} 回合 · {TRACK_TYPES[race.trackType].name} · {race.weather.name}</p>
       <table>
         <thead>
-          <tr><th>排名</th><th>玩家</th><th>角色類型</th><th>最終位置</th><th>剩餘能量</th></tr>
+          <tr><th>名次</th><th>車手</th><th>終點 / 位置</th><th>能量</th></tr>
         </thead>
         <tbody>
           {race.results.map((player, index) => (
             <tr key={player.id} className={player.isAI ? undefined : 'race-results-me'}>
-              <td>{index + 1}</td>
-              <td>{playerLabel(player)}</td>
-              <td>{player.character.name}</td>
-              <td>{player.position.toFixed(1)}</td>
+              <td className="race-rank">{index + 1}</td>
+              <td>
+                <strong>{playerLabel(player)}</strong>
+                <small>{player.character.name}</small>
+              </td>
+              <td>{finishText(player, race.track.length)}</td>
               <td>{player.energy.toFixed(0)}%</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <button type="button" className="race-primary" data-testid="race-again" onClick={onAgain}>再比一場</button>
+      <div className="race-results-actions">
+        <a className="race-secondary" data-testid="race-to-lobby" href={LOBBY_ORIGIN}>回到大廳</a>
+        <button type="button" className="race-primary" data-testid="race-again" onClick={onAgain}>再比一場</button>
+      </div>
     </section>
   );
 }
@@ -195,5 +115,5 @@ export default function LobbyRace() {
 
   if (!race || (race.finished && setupAgain)) return <RaceSetup onStart={start} busy={busy} />;
   if (race.finished) return <RaceResults race={race} onAgain={() => setSetupAgain(true)} />;
-  return <RaceBoard key={race.id} race={race} busy={busy} onAction={act} />;
+  return <LobbyRaceBoard key={race.id} race={race} busy={busy} onAction={act} />;
 }
