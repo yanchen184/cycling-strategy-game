@@ -151,7 +151,7 @@ const lobbySession = (page) =>
 
 async function main() {
   const account = loadAccount();
-  evidence.account = { name: account.name, email: account.email, registeredThisRun: account.isNew };
+  evidence.account = { name: account.name, registeredThisRun: account.isNew };
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: DESKTOP });
   try {

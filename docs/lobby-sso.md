@@ -102,14 +102,14 @@
 
 指令：`ACCOUNT_FILE=<帳號 JSON> STAGE=<子目錄> node tests/production/acceptance.mjs`。帳號 JSON 有 `name`、`email`、`password`，檔案不存在時註冊新帳號並寫入，存在時直接登入。截圖與 `evidence.json` 寫到 `docs/screenshots/production/<STAGE>/`，每張都有 1440 與 390 兩種寬度。
 
-| 步驟 | 1-preparing（2026-12-08） | 2-live（2026-12-08） |
-|---|---|---|
-| 大廳卡片 | 整備中，沒有遊戲連結，改開 `https://cycling-strategy.yanchen.app/#lobby` | 可遊玩，從卡片「開始遊戲」開啟 `https://cycling-strategy.yanchen.app/` |
-| 在 game.yanchen.app 登入，遊戲顯示大廳暱稱且唯讀 | ✅ 戰績全 0 | ✅ 先顯示上一場結果，按「再比一場」回到設定 |
-| 短衝型選手對 2 位電腦比完一場 | ✅ 24 回合，電腦獲勝，戰績出賽 1 完賽 1 | ✅ 22 回合，玩家獲勝，戰績出賽 2 完賽 2 勝場 1 最快 22 |
-| 遊戲內登出，重新整理仍未登入，大廳 session 為空、大廳顯示登入 | ✅ | ✅ |
+| 步驟 | 1-preparing（2026-12-08） | 2-live（2026-12-08） | 3-polish（2026-12-08，commit 516547e，`main.49b4d213.js`） |
+|---|---|---|---|
+| 大廳卡片 | 整備中，沒有遊戲連結，改開 `https://cycling-strategy.yanchen.app/#lobby` | 可遊玩，從卡片「開始遊戲」開啟 `https://cycling-strategy.yanchen.app/` | 可遊玩，從卡片開啟 |
+| 在 game.yanchen.app 登入，遊戲顯示大廳暱稱且唯讀 | ✅ 戰績全 0 | ✅ 先顯示上一場結果，按「再比一場」回到設定 | ✅ 既有帳號，戰績全 0 |
+| 短衝型選手對 2 位電腦比完一場 | ✅ 24 回合，電腦獲勝，戰績出賽 1 完賽 1 | ✅ 22 回合，玩家獲勝，戰績出賽 2 完賽 2 勝場 1 最快 22 | ✅ 28 回合，電腦獲勝，戰績出賽 1 完賽 1；畫面為打磨後版本（行動預覽、車手依位置排序） |
+| 遊戲內登出，重新整理仍未登入，大廳 session 為空、大廳顯示登入 | ✅ | ✅ | ✅ |
 
-驗收帳號：`cycling-accept-mxdgocg1@example.test`（暱稱「自行車驗收」）。大廳沒有刪除帳號的 API，帳號留在大廳的 AccountStore。
+驗收帳號：`cycling-accept-mxdgocg1@example.test`（暱稱「自行車驗收」）。大廳沒有刪除帳號的 API，帳號留在大廳的 AccountStore。3-polish 用既有帳號（暱稱「BJ驗收A-ib7qd」），`evidence.json` 不記錄 email。
 
 ## 未驗
 
