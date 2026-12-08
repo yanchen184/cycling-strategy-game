@@ -84,15 +84,37 @@ test('[RB-05] 強制結束時依位置排名', () => {
   expect(config.results.map((p) => p.id)).toEqual([2, 1]);
 });
 
-test('[RB-06] 第一位到終點的玩家立即獲勝，比賽結束並依位置排名', () => {
-  const { onStateChange } = startRace([player(1, { position: 19.5 }), player(2, { position: 3 })]);
+test('[RB-06] 有人到終點後同一輪其他人繼續行動，該輪跑完才結束', () => {
+  const { onStateChange, store } = startRace([player(1, { position: 19.5 }), player(2, { position: 3 })]);
   act('短衝');
+  expect(onStateChange).not.toHaveBeenCalled();
+  expect(store.getState().activePlayerId).toBe(2);
+  act('攻擊');
   expect(onStateChange).toHaveBeenCalledTimes(1);
   const [state, config] = onStateChange.mock.calls[0];
   expect(state).toBe(GAME_STATES.GAME_OVER);
   expect(config.turns).toBe(1);
-  expect(config.results.map((p) => [p.id, p.position])).toEqual([[1, 20], [2, 3]]);
+  expect(config.results.map((p) => [p.id, p.position])).toEqual([[1, 20], [2, 4.3]]);
   expect(config.results[0].energy).toBe(80);
+});
+
+test('[RB-06] 同輪多人過線時，名次依越線距離排序', () => {
+  const { onStateChange } = startRace([player(1, { position: 19.5 }), player(2, { position: 19 })]);
+  act('保存體力');
+  act('短衝');
+  const [, config] = onStateChange.mock.calls[0];
+  expect(config.results.map((p) => p.id)).toEqual([2, 1]);
+});
+
+test('[RB-06] 越線距離相同時，剩餘體力多者名次在前', () => {
+  const { onStateChange } = startRace([
+    player(1, { position: 19, energy: 40 }),
+    player(2, { position: 19, energy: 60 }),
+  ]);
+  act('攻擊');
+  act('攻擊');
+  const [, config] = onStateChange.mock.calls[0];
+  expect(config.results.map((p) => p.id)).toEqual([2, 1]);
 });
 
 test('[RB-06] 尚未有人到終點時比賽繼續', () => {

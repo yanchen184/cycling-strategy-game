@@ -5,9 +5,11 @@ export const AI_TURN_DELAY_MS = 600;
 export const AI_ENERGY_RESERVE = 25;
 
 const SPRINTER_BURST_DISTANCE = 1.2;
-const SPRINTER_BURST_ENERGY = 1.2;
+const SPRINTER_BURST_ENERGY = 1.4;
 const CLIMBER_UPHILL_ENERGY = 0.8;
-const TIME_TRIALIST_CONSERVE_DISTANCE = 1.15;
+const CLIMBER_UPHILL_SPEED_PENALTY_SHARE = 0.5;
+const TIME_TRIALIST_CONSERVE_DISTANCE = 1.25;
+const SPRINTER_BURST_SEGMENTS = [SEGMENT_TYPES.FLAT, SEGMENT_TYPES.SPRINT];
 
 const baseEffects = (action, player, segment, players) => {
   const stats = player.character.baseStats;
@@ -54,13 +56,17 @@ export const calculateActionEffects = (action, player, segment, weather, players
   let { moveDistance, energyChange } = baseEffects(action, player, segment, players);
   const segmentEffects = getSegmentEffects(segment.type);
 
-  moveDistance *= segmentEffects.speedModifier * weather.speedModifier;
+  const climberUphill = player.character.id === 'CLIMBER' && segment.type === SEGMENT_TYPES.UPHILL;
+  const speedModifier = climberUphill
+    ? 1 - (1 - segmentEffects.speedModifier) * CLIMBER_UPHILL_SPEED_PENALTY_SHARE
+    : segmentEffects.speedModifier;
+  moveDistance *= speedModifier * weather.speedModifier;
   if (energyChange < 0) {
     energyChange *= segmentEnergyModifier(player, segmentEffects) * weather.enduranceModifier;
   }
 
   const characterId = player.character.id;
-  if (characterId === 'SPRINTER' && action === PLAYER_ACTIONS.SPRINT) {
+  if (characterId === 'SPRINTER' && action === PLAYER_ACTIONS.SPRINT && SPRINTER_BURST_SEGMENTS.includes(segment.type)) {
     moveDistance *= SPRINTER_BURST_DISTANCE;
     energyChange *= SPRINTER_BURST_ENERGY;
   } else if (characterId === 'CLIMBER' && segment.type === SEGMENT_TYPES.UPHILL && energyChange < 0) {
@@ -80,14 +86,48 @@ export const effectsFor = (action, player, track, weather, players) =>
 export const canAfford = (action, player, track, weather, players) =>
   player.energy + effectsFor(action, player, track, weather, players).energyChange >= 0;
 
+const optionsFor = (player, track, weather, players) =>
+  Object.values(PLAYER_ACTIONS)
+    .map(action => ({ action, ...effectsFor(action, player, track, weather, players) }))
+    .filter(({ energyChange }) => player.energy + energyChange >= 0);
+
+const farthest = options => options.reduce((best, next) => (next.moveDistance > best.moveDistance ? next : best));
+
+/** 以目前路段數值、不恢復、每步都選前進最多的行動，能否到終點。 */
+const canFinishWithoutRecovering = (player, options, remaining) => {
+  let energy = player.energy;
+  let distance = 0;
+  while (distance < remaining) {
+    const affordable = options.filter(({ energyChange }) => energy + energyChange >= 0 && energyChange < 0);
+    if (affordable.length === 0) return false;
+    const step = farthest(affordable);
+    energy += step.energyChange;
+    distance += step.moveDistance;
+  }
+  return true;
+};
+
+/** 一次此行動、再用恢復補回消耗的能量，平均每回合前進的格數。 */
+const loopRate = ({ moveDistance, energyChange }, recover) => {
+  if (energyChange >= 0) return moveDistance;
+  const recoverTurns = -energyChange / recover.energyChange;
+  return (moveDistance + recover.moveDistance * recoverTurns) / (1 + recoverTurns);
+};
+
 /**
- * AI 選擇行動後能量仍不低於 AI_ENERGY_RESERVE、且前進最多的行動；
- * 沒有任何行動符合時恢復。
+ * AI 行動：
+ * 1. 不恢復就能到終點時，選付得起且前進最多的行動。
+ * 2. 否則在行動後能量不低於 AI_ENERGY_RESERVE 的行動中，選「此行動加恢復」平均每回合前進最多者；
+ *    沒有任何行動符合時恢復。
  */
 export const chooseAiAction = (player, track, weather, players) => {
-  const candidates = Object.values(PLAYER_ACTIONS)
-    .map(action => ({ action, ...effectsFor(action, player, track, weather, players) }))
-    .filter(({ energyChange }) => player.energy + energyChange >= AI_ENERGY_RESERVE);
+  const options = optionsFor(player, track, weather, players);
+  const remaining = track.length - player.position;
+  if (canFinishWithoutRecovering(player, options, remaining)) return farthest(options).action;
+
+  const recover = options.find(({ action }) => action === PLAYER_ACTIONS.RECOVER);
+  const candidates = options.filter(({ action, energyChange }) =>
+    action !== PLAYER_ACTIONS.RECOVER && player.energy + energyChange >= AI_ENERGY_RESERVE);
   if (candidates.length === 0) return PLAYER_ACTIONS.RECOVER;
-  return candidates.reduce((best, next) => (next.moveDistance > best.moveDistance ? next : best)).action;
+  return candidates.reduce((best, next) => (loopRate(next, recover) > loopRate(best, recover) ? next : best)).action;
 };
