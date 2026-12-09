@@ -1,0 +1,150 @@
+{
+  "stage": "5-polish",
+  "startedAt": "2026-12-09T08:03:43.981Z",
+  "checks": {
+    "lobbyLogin": {
+      "accountNameMatches": true
+    },
+    "card": {
+      "status": "可遊玩",
+      "hasPlayLink": true,
+      "href": "https://cycling-strategy.yanchen.app/"
+    },
+    "identity": {
+      "resumedFinishedRace": true,
+      "gameUrl": "https://cycling-strategy.yanchen.app/",
+      "playerNameMatches": true,
+      "readonly": true,
+      "statsBefore": "出賽6完賽6勝場0最快獲勝回合—"
+    },
+    "layout": {
+      "race": {
+        "short": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "scrollWidth": 1280,
+          "bottoms": {
+            ".race-finish-line": 675,
+            ".race-actions": 463,
+            ".race-standings": 605,
+            ".race-log-panel": 695
+          },
+          "rightEdgeGap": [],
+          "truncated": []
+        },
+        "mobile": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "scrollWidth": 390,
+          "bottoms": {},
+          "rightEdgeGap": [
+            {
+              "child": ".race-info div:last-child",
+              "parent": ".race-info",
+              "by": -11
+            }
+          ],
+          "truncated": []
+        }
+      },
+      "results": {
+        "short": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "scrollWidth": 1280,
+          "bottoms": {
+            ".race-results-actions": 606
+          },
+          "rightEdgeGap": [],
+          "truncated": []
+        },
+        "mobile": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "scrollWidth": 390,
+          "bottoms": {},
+          "rightEdgeGap": [
+            {
+              "child": ".race-results table",
+              "parent": ".race-results",
+              "by": -15
+            }
+          ],
+          "truncated": []
+        }
+      }
+    },
+    "fullRace": {
+      "raceId": "990f6c22-ff81-48f6-84ed-fc383a19ba66",
+      "steps": 19,
+      "tally": {
+        "SPRINT": 3,
+        "DRAFT": 9,
+        "RECOVER": 6,
+        "CONSERVE": 1
+      },
+      "turns": 19,
+      "won": false,
+      "results": [
+        {
+          "name": "玩家 3",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 20
+        },
+        {
+          "name": "玩家 2",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 20
+        },
+        {
+          "name": "<玩家>",
+          "isAI": false,
+          "character": "SPRINTER",
+          "position": 19.87
+        }
+      ],
+      "stats": "出賽7完賽7勝場0最快獲勝回合—"
+    },
+    "logout": {
+      "gameStatus": "signed-out",
+      "lobbySessionUser": null,
+      "lobbyShowsLogin": true
+    }
+  },
+  "account": {
+    "registeredThisRun": false
+  },
+  "entry": "card",
+  "result": "pass",
+  "finishedAt": "2026-12-09T08:04:06.368Z",
+  "screenshots": [
+    "docs/screenshots/production/5-polish/01-lobby-home-1440.png",
+    "docs/screenshots/production/5-polish/01-lobby-home-390.png",
+    "docs/screenshots/production/5-polish/02-lobby-card-1440.png",
+    "docs/screenshots/production/5-polish/02-lobby-card-390.png",
+    "docs/screenshots/production/5-polish/03a-game-previous-result-1440.png",
+    "docs/screenshots/production/5-polish/03a-game-previous-result-390.png",
+    "docs/screenshots/production/5-polish/03-game-signed-in-1440.png",
+    "docs/screenshots/production/5-polish/03-game-signed-in-390.png",
+    "docs/screenshots/production/5-polish/04-race-started-1440.png",
+    "docs/screenshots/production/5-polish/04-race-started-390.png",
+    "docs/screenshots/production/5-polish/05-race-in-progress-1440.png",
+    "docs/screenshots/production/5-polish/05-race-in-progress-390.png",
+    "docs/screenshots/production/5-polish/06-race-results-1440.png",
+    "docs/screenshots/production/5-polish/06-race-results-390.png",
+    "docs/screenshots/production/5-polish/07-game-logged-out-1440.png",
+    "docs/screenshots/production/5-polish/07-game-logged-out-390.png",
+    "docs/screenshots/production/5-polish/08-lobby-logged-out-1440.png",
+    "docs/screenshots/production/5-polish/08-lobby-logged-out-390.png"
+  ]
+}
