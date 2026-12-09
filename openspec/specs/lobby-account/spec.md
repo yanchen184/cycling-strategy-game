@@ -96,6 +96,14 @@
 - **WHEN** 比賽結束
 - **THEN** 結果頁有「回到大廳」連到大廳網址，按「再比一場」回到設定
 
+#### Scenario: 筆電一屏（LOBBY-UI-3）
+- **WHEN** 視窗是 1280x720，比賽進行中或比賽結束
+- **THEN** 不捲動就看得到終點線、行動、車手列表、比賽紀錄與結果頁的按鈕
+
+#### Scenario: 手機不橫向捲動（LOBBY-UI-4）
+- **WHEN** 視窗寬 390px，名稱很長
+- **THEN** 頁面沒有橫向捲動，資訊列與結果表留在卡片內，過長的名稱以省略號結尾
+
 ### Requirement: 登出
 登出 SHALL 清除大廳登入狀態並回到未登入畫面；重新登入後戰績與比賽仍在。
 
@@ -122,5 +130,5 @@
 | 畫面行為（模式切換、登入、名稱唯讀、請求欄位、錯票、登出） | `src/__tests__/lobby.test.js` |
 | LOBBY-1 到 LOBBY-9、LOBBY-UI-1/2、玩家獲勝、重複使用票證 端對端 | `tests/lobby/roundtrip.ui.mjs`，`LOBBY_DIR=<game-lobby 71aa9d3> npm run test:lobby`，大廳是 game-lobby 原始碼以 `wrangler dev` 在 localhost 執行；每一步在 1440x900 檢查按鈕高度至少 44px、賽道標記互不重疊且不蓋到路段名稱，390x844 在比賽中再檢查一次；截圖與 `roundtrip.json` 在 `docs/screenshots/lobby-sso/` |
 | Worker 可打包 | `wrangler deploy --dry-run`，綁定 `PLAYERS` Durable Object |
-| 正式環境 | `tests/production/acceptance.mjs` 以既有帳號在 game.yanchen.app 登入、比完一場、登出，結果見 `docs/lobby-sso.md`「正式環境驗收」 |
+| 正式環境 | `tests/production/acceptance.mjs` 以既有帳號在 game.yanchen.app 登入、比完一場、登出，比賽中與結果頁在 1280x720 量測 LOBBY-UI-3、在 390x844 量測 LOBBY-UI-4，結果見 `docs/lobby-sso.md`「正式環境驗收」 |
 | 未驗 | 過期票證只有單元測試；登出後未用過的票在 5 分鐘內仍有效 |

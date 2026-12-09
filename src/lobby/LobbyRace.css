@@ -571,13 +571,20 @@
 }
 
 .race-standing-name {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-width: 0;
   font-weight: 600;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.race-standing-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .race-standing-name em {
+  flex: none;
   margin-left: 6px;
   padding: 0 6px;
   border-radius: 4px;
@@ -830,12 +837,12 @@
     height: auto;
     padding: 10px;
     display: grid;
-    grid-template-columns: repeat(4, auto);
-    justify-content: space-between;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
     gap: 6px;
   }
 
   .race-info div {
+    min-width: 0;
     justify-content: center;
     padding: 0 12px;
     height: 34px;
@@ -860,6 +867,11 @@
 
   .race-info div:first-child {
     gap: 6px;
+  }
+
+  .race-info div:last-child strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .race-me { order: 1; }
@@ -1066,6 +1078,7 @@
 
   .race-results table {
     margin: 18px 0 19px;
+    table-layout: fixed;
   }
 
   .race-results th {
@@ -1079,7 +1092,8 @@
     padding: 0 8px;
   }
 
-  .race-rank {
+  .race-rank,
+  .race-results th:first-child {
     width: 44px;
   }
 
@@ -1109,14 +1123,23 @@
   }
 
   .race-results th:nth-child(3) {
-    width: auto;
+    width: 92px;
   }
 
   .race-results th:nth-child(4) {
-    width: auto;
+    width: 58px;
+  }
+
+  .race-rider {
+    overflow: hidden;
   }
 
   .race-rider strong {
+    display: inline-block;
+    max-width: calc(100% - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
     font-size: 15px;
   }
 
@@ -1144,6 +1167,124 @@
   .race-results-actions > * {
     height: 45px;
     font-size: 18px;
+  }
+}
+
+/* ===== 矮桌機（如 1280×720）：整場比賽一屏放得下 ===== */
+@media (min-width: 761px) and (max-height: 819px) {
+  .race-board {
+    gap: 12px;
+  }
+
+  .race-info {
+    height: 38px;
+  }
+
+  .race-info div {
+    font-size: 16px;
+  }
+
+  .race-area {
+    gap: 16px;
+  }
+
+  .race-track {
+    padding: 8px 16px 10px;
+  }
+
+  .race-panel-title,
+  .race-side .race-panel-title {
+    margin-bottom: 6px;
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .race-segment {
+    height: 21px;
+    margin-bottom: 3px;
+  }
+
+  .race-segment-name {
+    width: 96px;
+    font-size: 14px;
+  }
+
+  .race-segment-name b {
+    width: 40px;
+  }
+
+  .race-marker {
+    top: -3.5px;
+    transform: scale(0.75);
+  }
+
+  .race-finish-line {
+    height: 22px;
+    margin-top: 6px;
+    font-size: 15px;
+  }
+
+  .race-finish-line::before,
+  .race-finish-line::after {
+    height: 14px;
+    background-size: 14px 14px;
+  }
+
+  .race-side {
+    gap: 10px;
+  }
+
+  .race-action-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 8px;
+    margin-bottom: 8px;
+  }
+
+  .race-action {
+    min-height: 44px;
+    padding: 2px 10px;
+  }
+
+  .race-execute {
+    min-height: 44px;
+  }
+
+  .race-standings li {
+    height: 28px;
+  }
+
+  .race-log-panel {
+    min-height: 80px;
+  }
+
+  .race-results {
+    padding: 24px 32px 20px;
+  }
+
+  .race-results h2 {
+    font-size: 44px;
+    line-height: 54px;
+  }
+
+  .race-results-summary {
+    margin-top: 8px;
+    font-size: 22px;
+  }
+
+  .race-results table {
+    margin: 20px 0 22px;
+  }
+
+  .race-results th {
+    height: 48px;
+  }
+
+  .race-results td {
+    height: 64px;
+  }
+
+  .race-results-actions > * {
+    height: 56px;
   }
 }
 

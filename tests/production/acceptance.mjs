@@ -20,6 +20,7 @@ const SPRINT_MIN_ENERGY = 45;
 const MAX_STEPS = 200;
 const DESKTOP = { width: 1440, height: 900 };
 const MOBILE = { width: 390, height: 844 };
+const SHORT_DESKTOP = { width: 1280, height: 720 };
 
 const ACCOUNT_FILE = process.env.ACCOUNT_FILE;
 const STAGE = process.env.STAGE ?? 'run';
@@ -89,6 +90,32 @@ async function openGame(context, lobbyPage) {
   return page;
 }
 
+/**
+ * 版面：1280×720 不用捲動就看得到 `mustFit` 的每個元素底邊；390 寬沒有橫向捲動，`mustContain` 的子元素不超出父元素右緣。
+ */
+async function checkLayout(page, name, { mustFit, mustContain }) {
+  const measure = (selectors) => page.evaluate(({ fit, contain }) => {
+    const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    return {
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      scrollWidth: document.documentElement.scrollWidth,
+      bottoms: Object.fromEntries(fit.map((sel) => [sel, Math.round((box(sel)?.bottom ?? Infinity) + window.scrollY)])),
+      overflow: contain.map(([child, parent]) => ({ child, parent, by: Math.round((box(child)?.right ?? 0) - (box(parent)?.right ?? 0)) })),
+    };
+  }, selectors);
+  await page.setViewportSize(SHORT_DESKTOP);
+  await page.waitForTimeout(300);
+  const short = await measure({ fit: mustFit, contain: [] });
+  await page.setViewportSize(MOBILE);
+  await page.waitForTimeout(300);
+  const mobile = await measure({ fit: [], contain: mustContain });
+  await page.setViewportSize(DESKTOP);
+  for (const [sel, bottom] of Object.entries(short.bottoms)) expect(bottom, `${name} 1280×720：${sel} 超出第一屏`).toBeLessThanOrEqual(short.viewport.height);
+  expect(mobile.scrollWidth, `${name} 390：有橫向捲動`).toBeLessThanOrEqual(mobile.viewport.width);
+  for (const { child, parent, by } of mobile.overflow) expect(by, `${name} 390：${child} 超出 ${parent}`).toBeLessThanOrEqual(0);
+  evidence.checks.layout = { ...evidence.checks.layout, [name]: { short, mobile } };
+}
+
 async function fromUi(page, path, click) {
   const pending = page.waitForResponse((res) => res.url() === `${GAME_ORIGIN}${path}` && res.request().method() === 'POST');
   await click();
@@ -128,13 +155,23 @@ async function playFullRace(page, account) {
     race = result.body.race;
     tally[action] = (tally[action] ?? 0) + 1;
     steps += 1;
-    if (steps === 6) await shot(page, '05-race-in-progress');
+    if (steps === 6) {
+      await shot(page, '05-race-in-progress');
+      await checkLayout(page, 'race', {
+        mustFit: ['.race-finish-line', '.race-actions', '.race-standings', '.race-log-panel'],
+        mustContain: [['.race-info div:last-child', '.race-info']],
+      });
+    }
   }
   expect(race.finished).toBe(true);
   await expect(page.getByTestId('race-results')).toBeVisible();
   const won = race.winnerId === 1;
   await expect(page.getByTestId('race-outcome')).toHaveText(won ? '你贏得這場比賽！' : '比賽結束');
   await shot(page, '06-race-results');
+  await checkLayout(page, 'results', {
+    mustFit: ['.race-results-actions'],
+    mustContain: [['.race-results table', '.race-results']],
+  });
   return {
     raceId: race.id,
     steps,
