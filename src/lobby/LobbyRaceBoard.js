@@ -69,7 +69,7 @@ function Standings({ race, meId }) {
               .filter(Boolean).join(' ') || undefined}
           >
             <i className="race-dot" style={{ backgroundColor: playerColor(player.id) }}>{player.id}</i>
-            <strong className="race-standing-name">{playerLabel(player)}{player.id === meId && <em>你</em>}</strong>
+            <strong className="race-standing-name"><span>{playerLabel(player)}</span>{player.id === meId && <em>你</em>}</strong>
             <small className="race-standing-type">{player.character.name}</small>
             <span className="race-standing-position">{player.position.toFixed(1)} 格</span>
             <span className="race-standing-energy"><span className="visually-hidden">能量 </span>{player.energy.toFixed(0)}%</span>
