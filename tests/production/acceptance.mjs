@@ -31,13 +31,27 @@ mkdirSync(DIR, { recursive: true });
 const evidence = { stage: STAGE, startedAt: new Date().toISOString(), checks: {} };
 const shots = [];
 
+const redacted = { texts: [] };
+
+function redactMask(page) {
+  return [
+    ...redacted.texts.map((text) => page.getByText(text)),
+    page.locator('#account-name, input[name=name], input[name=email]'),
+    page.getByTestId('lobby-player-name'),
+  ];
+}
+
+async function capture(page, path) {
+  await page.screenshot({ path, fullPage: true, mask: redactMask(page), maskColor: '#9ca3af' });
+}
+
 async function shot(page, name) {
   await page.setViewportSize(DESKTOP);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${DIR}/${name}-1440.png`, fullPage: true });
+  await capture(page, `${DIR}/${name}-1440.png`);
   await page.setViewportSize(MOBILE);
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${DIR}/${name}-390.png`, fullPage: true });
+  await capture(page, `${DIR}/${name}-390.png`);
   await page.setViewportSize(DESKTOP);
   shots.push(`${DIR}/${name}-1440.png`, `${DIR}/${name}-390.png`);
 }
@@ -91,28 +105,30 @@ async function openGame(context, lobbyPage) {
 }
 
 /**
- * 版面：1280×720 不用捲動就看得到 `mustFit` 的每個元素底邊；390 寬沒有橫向捲動，`mustContain` 的子元素不超出父元素右緣。
+ * 版面：1280×720 不用捲動就看得到 `mustFit` 的每個元素底邊；390 寬沒有橫向捲動，`mustContain` 的子元素不超出父元素右緣，`mustShowFull` 的文字沒有被省略。
  */
-async function checkLayout(page, name, { mustFit, mustContain }) {
-  const measure = (selectors) => page.evaluate(({ fit, contain }) => {
+async function checkLayout(page, name, { mustFit, mustContain, mustShowFull = [] }) {
+  const measure = (selectors) => page.evaluate(({ fit, contain, full }) => {
     const box = (sel) => document.querySelector(sel)?.getBoundingClientRect();
     return {
       viewport: { width: window.innerWidth, height: window.innerHeight },
       scrollWidth: document.documentElement.scrollWidth,
       bottoms: Object.fromEntries(fit.map((sel) => [sel, Math.round((box(sel)?.bottom ?? Infinity) + window.scrollY)])),
-      overflow: contain.map(([child, parent]) => ({ child, parent, by: Math.round((box(child)?.right ?? 0) - (box(parent)?.right ?? 0)) })),
+      rightEdgeGap: contain.map(([child, parent]) => ({ child, parent, by: Math.round((box(child)?.right ?? 0) - (box(parent)?.right ?? 0)) })),
+      truncated: full.flatMap((sel) => [...document.querySelectorAll(sel)].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)),
     };
   }, selectors);
   await page.setViewportSize(SHORT_DESKTOP);
   await page.waitForTimeout(300);
-  const short = await measure({ fit: mustFit, contain: [] });
+  const short = await measure({ fit: mustFit, contain: [], full: [] });
   await page.setViewportSize(MOBILE);
   await page.waitForTimeout(300);
-  const mobile = await measure({ fit: [], contain: mustContain });
+  const mobile = await measure({ fit: [], contain: mustContain, full: mustShowFull });
   await page.setViewportSize(DESKTOP);
   for (const [sel, bottom] of Object.entries(short.bottoms)) expect(bottom, `${name} 1280×720：${sel} 超出第一屏`).toBeLessThanOrEqual(short.viewport.height);
   expect(mobile.scrollWidth, `${name} 390：有橫向捲動`).toBeLessThanOrEqual(mobile.viewport.width);
-  for (const { child, parent, by } of mobile.overflow) expect(by, `${name} 390：${child} 超出 ${parent}`).toBeLessThanOrEqual(0);
+  for (const { child, parent, by } of mobile.rightEdgeGap) expect(by, `${name} 390：${child} 超出 ${parent}`).toBeLessThanOrEqual(0);
+  expect(mobile.truncated, `${name} 390：文字被省略`).toEqual([]);
   evidence.checks.layout = { ...evidence.checks.layout, [name]: { short, mobile } };
 }
 
@@ -171,6 +187,7 @@ async function playFullRace(page, account) {
   await checkLayout(page, 'results', {
     mustFit: ['.race-results-actions'],
     mustContain: [['.race-results table', '.race-results']],
+    mustShowFull: ['.race-results tbody tr:not(.race-results-me) .race-rider strong'],
   });
   return {
     raceId: race.id,
@@ -188,6 +205,7 @@ const lobbySession = (page) =>
 
 async function main() {
   const account = loadAccount();
+  redacted.texts = [account.name, account.email];
   evidence.account = { registeredThisRun: account.isNew };
   const browser = await chromium.launch();
   const context = await browser.newContext({ viewport: DESKTOP });
@@ -240,7 +258,7 @@ async function main() {
     evidence.result = 'fail';
     evidence.error = String(error?.message ?? error).slice(0, 2000);
     for (const page of context.pages()) {
-      await page.screenshot({ path: `${DIR}/zz-failure-${context.pages().indexOf(page)}.png`, fullPage: true }).catch(() => {});
+      await capture(page, `${DIR}/zz-failure-${context.pages().indexOf(page)}.png`).catch(() => {});
     }
     process.exitCode = 1;
   } finally {
