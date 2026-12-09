@@ -1136,11 +1136,15 @@
 
   .race-rider strong {
     display: inline-block;
-    max-width: calc(100% - 32px);
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     vertical-align: bottom;
     font-size: 15px;
+  }
+
+  .race-results-me .race-rider strong {
+    max-width: calc(100% - 32px);
   }
 
   .race-rider em {
