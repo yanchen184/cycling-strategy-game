@@ -14,3 +14,13 @@ export const playerColor = (id) => PLAYER_COLORS[(id - 1) % PLAYER_COLORS.length
 export const playerLabel = (player) => (player.isAI ? `玩家 ${player.id}（AI）` : player.name);
 export const energyLevel = (energy) => (energy > 70 ? 'high' : energy > 30 ? 'mid' : 'low');
 export const signed = (value, digits = 0) => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(digits)}`;
+
+/**
+ * @param {{ position: number, finishMargin?: number }} player
+ * @param {number} trackLength
+ * @returns {string}
+ */
+export function finishText(player, trackLength) {
+  if (player.finishMargin !== undefined) return `過線 +${player.finishMargin.toFixed(1)}`;
+  return `${player.position.toFixed(1)} / ${trackLength}`;
+}
