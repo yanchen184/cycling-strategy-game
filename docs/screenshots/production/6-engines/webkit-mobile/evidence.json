@@ -1,0 +1,172 @@
+{
+  "stage": "run",
+  "browser": "webkit",
+  "viewport": "mobile",
+  "startedAt": "2026-12-20T16:39:28.424Z",
+  "checks": {
+    "lobbyLogin": {
+      "accountNameMatches": true
+    },
+    "card": {
+      "status": "可遊玩",
+      "hasPlayLink": true,
+      "href": "https://cycling-strategy.yanchen.app/"
+    },
+    "identity": {
+      "resumedFinishedRace": true,
+      "gameUrl": "https://cycling-strategy.yanchen.app/",
+      "playerNameMatches": true,
+      "readonly": true,
+      "statsBefore": "勝場0"
+    },
+    "layout": {
+      "race": {
+        "short": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "scrollWidth": 1280,
+          "bottoms": {
+            ".race-finish-line": 675,
+            ".race-actions": 463,
+            ".race-standings": 605,
+            ".race-log-panel": 695
+          },
+          "rightEdgeGap": [],
+          "truncated": []
+        },
+        "mobile": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "scrollWidth": 390,
+          "bottoms": {},
+          "rightEdgeGap": [
+            {
+              "child": ".race-info div:last-child",
+              "parent": ".race-info",
+              "by": -11
+            }
+          ],
+          "truncated": []
+        }
+      },
+      "results": {
+        "short": {
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "scrollWidth": 1280,
+          "bottoms": {
+            ".race-results-actions": 606
+          },
+          "rightEdgeGap": [],
+          "truncated": []
+        },
+        "mobile": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "scrollWidth": 390,
+          "bottoms": {},
+          "rightEdgeGap": [
+            {
+              "child": ".race-results table",
+              "parent": ".race-results",
+              "by": -15
+            }
+          ],
+          "truncated": []
+        }
+      }
+    },
+    "fullRace": {
+      "raceId": "7ed0a382-fd63-4f86-b089-8b44fba6bbba",
+      "steps": 21,
+      "tally": {
+        "SPRINT": 2,
+        "DRAFT": 7,
+        "RECOVER": 8,
+        "CONSERVE": 4
+      },
+      "turns": 21,
+      "won": false,
+      "results": [
+        {
+          "name": "玩家 3",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 20
+        },
+        {
+          "name": "玩家 2",
+          "isAI": true,
+          "character": "ALL_ROUNDER",
+          "position": 18.89
+        },
+        {
+          "name": "<玩家>",
+          "isAI": false,
+          "character": "SPRINTER",
+          "position": 16.75
+        }
+      ],
+      "stats": "勝場0"
+    },
+    "logout": {
+      "gameStatus": "signed-out",
+      "lobbySessionUser": null,
+      "lobbyShowsLogin": true
+    },
+    "localRace": {
+      "ai": true,
+      "humanSteps": 24,
+      "tally": {
+        "短衝": 2,
+        "借力": 8,
+        "保存體力": 5,
+        "恢復": 9
+      },
+      "results": [
+        "#1 玩家 2（AI） 爬坡型選手 過線 +0.8 3%",
+        "#2 玩家 1 短衝型選手 18.9 / 20 14%"
+      ]
+    }
+  },
+  "account": {
+    "registeredThisRun": false
+  },
+  "entry": "card",
+  "result": "pass",
+  "finishedAt": "2026-12-20T16:40:09.445Z",
+  "screenshots": [
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/01-lobby-home-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/02-lobby-card-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/03a-game-previous-result-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/03-game-signed-in-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/04-race-started-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/05-race-in-progress-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/06-race-results-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/07-game-logged-out-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/08-lobby-logged-out-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/09-local-menu-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/10-local-in-progress-390.png",
+    "C:/Users/user/orca/workspaces/cycling-strategy-game/artifacts/prod-engines-20261221-v2/webkit-mobile/11-local-results-390.png"
+  ],
+  "problems": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "httpErrors": []
+  },
+  "problemCounts": {
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "failedRequests": 0,
+    "httpErrors": 0
+  }
+}
