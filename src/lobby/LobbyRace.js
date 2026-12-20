@@ -3,7 +3,7 @@ import { useLobby } from './LobbyProvider';
 import { LOBBY_ORIGIN } from './lobbyClient';
 import { CHARACTER_TYPES, TRACK_TYPES } from '../utils/constants';
 import LobbyRaceBoard from './LobbyRaceBoard';
-import { playerColor, playerLabel } from './raceLabels';
+import { finishText, playerColor, playerLabel } from './raceLabels';
 import './LobbyRace.css';
 
 const MAX_OPPONENTS = 3;
@@ -69,10 +69,6 @@ function RaceSetup({ onStart, busy }) {
   );
 }
 
-function finishText(player, trackLength) {
-  if (player.finishMargin !== undefined) return `過線 +${player.finishMargin.toFixed(1)}`;
-  return `${player.position.toFixed(1)} / ${trackLength}`;
-}
 
 function RaceResults({ race, onAgain }) {
   const won = race.winnerId === race.players.find((p) => !p.isAI)?.id;

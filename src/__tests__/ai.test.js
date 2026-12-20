@@ -122,3 +122,15 @@ test('[AI-04] AI 先到終點時比賽結束', () => {
   expect(screen.getByText('玩家 2（AI）')).toBeInTheDocument();
   expect(screen.getByText('玩家 1')).toBeInTheDocument();
 });
+
+test('[RB-06] 本機結算表顯示越線距離，讓排名與表格一致', () => {
+  const results = [
+    rider(2, { position: 20, energy: 7, finishMargin: 2.4 }),
+    rider(1, { position: 20, energy: 19, finishMargin: 0.6 }),
+    rider(3, { position: 17.25, energy: 40 }),
+  ];
+  render(<GameOver onStateChange={jest.fn()} gameConfig={{ trackType: 'standard', results, turns: 9 }} />);
+  expect(screen.getByText('過線 +2.4')).toBeInTheDocument();
+  expect(screen.getByText('過線 +0.6')).toBeInTheDocument();
+  expect(screen.getByText('17.3 / 20')).toBeInTheDocument();
+});

@@ -88,7 +88,7 @@ test('[PF-05] 從主選單走完一局：先到終點者排第一，結果頁可
     }
     expect(screen.getByText('比賽結束')).toBeInTheDocument();
     const rows = screen.getAllByRole('row').slice(1).map((r) => r.textContent);
-    expect(rows[0]).toMatch(/^#1玩家 1短衝型選手20\.0/);
+    expect(rows[0]).toMatch(/^#1玩家 1短衝型選手過線 \+\d+\.\d/);
     expect(rows[1]).toMatch(/^#2玩家 2/);
     click('再玩一次');
     expect(screen.getByText('玩家 1 請選擇你的角色')).toBeInTheDocument();

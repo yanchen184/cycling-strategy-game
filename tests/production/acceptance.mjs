@@ -2,12 +2,17 @@
  * 正式環境驗收：大廳 https://game.yanchen.app → 登入 → 自行車策略卡片 → 大廳帳號身分 → 完整一場 → 登出。
  * 卡片是「可遊玩」時點卡片的「開始遊戲」進入；「整備中」時卡片沒有遊戲連結，改開 GAME_URL，並記在 evidence.entry。
  *
+ * 之後切到本機模式（#local）再打完一場：LOCAL_AI=0 兩位真人輪流，LOCAL_AI=1 一位真人對一位電腦。
+ *
  * 執行：ACCOUNT_FILE=<帳號 JSON 路徑> STAGE=<截圖子目錄> node tests/production/acceptance.mjs
  * ACCOUNT_FILE 不存在時註冊新帳號並寫入（含密碼，放在 repo 外）；存在時用它登入。
+ * 用既有驗收帳號：LIVE_ACCOUNTS_FILE=<{a:{name,email,password},b:{…}} 路徑> ACCOUNT_KEY=a|b，不會註冊。
+ * BROWSER=chromium|firefox|webkit；VIEWPORT=desktop（1440×900）|mobile（390×844）只截該尺寸，未設時兩種都截。
+ * OUT_DIR 指定截圖與 evidence.json 目錄，預設 docs/screenshots/production/<STAGE>。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import { chromium, expect } from '@playwright/test';
+import { chromium, expect, firefox, webkit } from '@playwright/test';
 
 const LOBBY = 'https://game.yanchen.app';
 const GAME_ORIGIN = 'https://cycling-strategy.yanchen.app';
@@ -23,12 +28,36 @@ const MOBILE = { width: 390, height: 844 };
 const SHORT_DESKTOP = { width: 1280, height: 720 };
 
 const ACCOUNT_FILE = process.env.ACCOUNT_FILE;
+const LIVE_ACCOUNTS_FILE = process.env.LIVE_ACCOUNTS_FILE;
+const ACCOUNT_KEY = process.env.ACCOUNT_KEY ?? 'a';
 const STAGE = process.env.STAGE ?? 'run';
-if (!ACCOUNT_FILE) throw new Error('需要 ACCOUNT_FILE');
-const DIR = `docs/screenshots/production/${STAGE}`;
+if (!ACCOUNT_FILE && !LIVE_ACCOUNTS_FILE) throw new Error('需要 ACCOUNT_FILE 或 LIVE_ACCOUNTS_FILE');
+const ENGINES = { chromium, firefox, webkit };
+const BROWSER = process.env.BROWSER ?? 'chromium';
+if (!ENGINES[BROWSER]) throw new Error(`BROWSER 只能是 ${Object.keys(ENGINES).join('/')}`);
+const VIEWPORT = process.env.VIEWPORT;
+const BASE = VIEWPORT === 'mobile' ? MOBILE : DESKTOP;
+const SHOT_SIZES = VIEWPORT ? [BASE] : [DESKTOP, MOBILE];
+const LOCAL_AI = process.env.LOCAL_AI === '1';
+const DIR = process.env.OUT_DIR ?? `docs/screenshots/production/${STAGE}`;
 mkdirSync(DIR, { recursive: true });
 
-const evidence = { stage: STAGE, startedAt: new Date().toISOString(), checks: {} };
+const evidence = { stage: STAGE, browser: BROWSER, viewport: VIEWPORT ?? 'both', startedAt: new Date().toISOString(), checks: {} };
+const problems = { consoleErrors: [], pageErrors: [], failedRequests: [], httpErrors: [] };
+let phase = 'lobby';
+
+function watch(page) {
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') problems.consoleErrors.push({ phase, url: page.url().split('#')[0], text: msg.text().slice(0, 300) });
+  });
+  page.on('pageerror', (err) => problems.pageErrors.push({ phase, text: String(err).slice(0, 300) }));
+  page.on('requestfailed', (req) => {
+    problems.failedRequests.push({ phase, url: req.url().split('?')[0], error: req.failure()?.errorText ?? '' });
+  });
+  page.on('response', (res) => {
+    if (res.status() >= 400) problems.httpErrors.push({ phase, status: res.status(), url: res.url().split('?')[0] });
+  });
+}
 const shots = [];
 
 const redacted = { texts: [] };
@@ -46,17 +75,22 @@ async function capture(page, path) {
 }
 
 async function shot(page, name) {
-  await page.setViewportSize(DESKTOP);
-  await page.waitForTimeout(500);
-  await capture(page, `${DIR}/${name}-1440.png`);
-  await page.setViewportSize(MOBILE);
-  await page.waitForTimeout(500);
-  await capture(page, `${DIR}/${name}-390.png`);
-  await page.setViewportSize(DESKTOP);
-  shots.push(`${DIR}/${name}-1440.png`, `${DIR}/${name}-390.png`);
+  for (const size of SHOT_SIZES) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(500);
+    const path = `${DIR}/${name}-${size.width}.png`;
+    await capture(page, path);
+    shots.push(path);
+  }
+  await page.setViewportSize(BASE);
 }
 
 function loadAccount() {
+  if (LIVE_ACCOUNTS_FILE) {
+    const account = JSON.parse(readFileSync(LIVE_ACCOUNTS_FILE, 'utf8'))[ACCOUNT_KEY];
+    if (!account?.email || !account?.password) throw new Error(`LIVE_ACCOUNTS_FILE 沒有帳號 ${ACCOUNT_KEY}`);
+    return { ...account, isNew: false };
+  }
   if (existsSync(ACCOUNT_FILE)) return { ...JSON.parse(readFileSync(ACCOUNT_FILE, 'utf8')), isNew: false };
   const run = Date.now().toString(36);
   const account = { name: `驗收-${run}`, email: `accept-${run}@example.test`, password: randomBytes(12).toString('base64url') };
@@ -94,12 +128,14 @@ async function openGame(context, lobbyPage) {
   if (evidence.checks.card.hasPlayLink) {
     evidence.checks.card.href = await playLink.getAttribute('href');
     const [popup] = await Promise.all([context.waitForEvent('page'), playLink.click()]);
+    watch(popup);
     evidence.entry = 'card';
     await popup.waitForLoadState();
     return popup;
   }
   evidence.entry = 'direct-url（卡片整備中，沒有遊戲連結）';
   const page = await context.newPage();
+  watch(page);
   await page.goto(GAME_URL);
   return page;
 }
@@ -124,7 +160,7 @@ async function checkLayout(page, name, { mustFit, mustContain, mustShowFull = []
   await page.setViewportSize(MOBILE);
   await page.waitForTimeout(300);
   const mobile = await measure({ fit: [], contain: mustContain, full: mustShowFull });
-  await page.setViewportSize(DESKTOP);
+  await page.setViewportSize(BASE);
   for (const [sel, bottom] of Object.entries(short.bottoms)) expect(bottom, `${name} 1280×720：${sel} 超出第一屏`).toBeLessThanOrEqual(short.viewport.height);
   expect(mobile.scrollWidth, `${name} 390：有橫向捲動`).toBeLessThanOrEqual(mobile.viewport.width);
   for (const { child, parent, by } of mobile.rightEdgeGap) expect(by, `${name} 390：${child} 超出 ${parent}`).toBeLessThanOrEqual(0);
@@ -200,6 +236,53 @@ async function playFullRace(page, account) {
   };
 }
 
+const LOCAL_CHARACTERS = ['短衝型選手', '爬坡型選手', '全能型選手', '計時賽專家'];
+const LOCAL_ACTION_ORDER = ['短衝', '攻擊', '借力', '保存體力', '恢復'];
+const LOCAL_MAX_STEPS = 400;
+
+/** 本機模式（#local）：主選單 → 選角 → 打到「比賽結束」。真人回合依序挑第一個可按的行動，能量低於 SPRINT_MIN_ENERGY 時不短衝、不攻擊。 */
+async function playLocal(page) {
+  phase = LOCAL_AI ? 'local-ai' : 'local-hotseat';
+  await page.goto(`${GAME_URL}#local`);
+  await expect(page.getByTestId('mode-local')).toHaveAttribute('aria-current', 'page');
+  const selects = page.locator('select');
+  await selects.nth(0).selectOption('2');
+  await selects.nth(1).selectOption(LOCAL_AI ? 'true' : 'false');
+  await selects.nth(2).selectOption('standard');
+  await shot(page, '09-local-menu');
+  await page.getByRole('button', { name: '開始遊戲', exact: true }).click();
+  for (const [index, label] of ['下一位玩家', '開始比賽'].entries()) {
+    await page.getByText(LOCAL_CHARACTERS[index], { exact: true }).click();
+    await page.getByRole('button', { name: label, exact: true }).click();
+  }
+  const execute = page.getByRole('button', { name: '執行動作', exact: true });
+  const over = page.getByText('比賽結束', { exact: true });
+  await expect(execute).toBeVisible();
+  let steps = 0;
+  const tally = {};
+  while (steps < LOCAL_MAX_STEPS) {
+    await expect(execute.or(over).or(page.getByText('AI 思考中…'))).toBeVisible();
+    if (await over.isVisible()) break;
+    if (!(await execute.isVisible())) { await page.waitForTimeout(200); continue; }
+    const energyText = await page.getByText(/^能量: \d+%/).first().innerText();
+    const energy = Number(energyText.match(/(\d+)%/)[1]);
+    let picked = '恢復';
+    for (const name of LOCAL_ACTION_ORDER) {
+      if ((name === '短衝' || name === '攻擊') && energy < SPRINT_MIN_ENERGY) continue;
+      if (await page.getByRole('button', { name, exact: true }).isEnabled()) { picked = name; break; }
+    }
+    await page.getByRole('button', { name: picked, exact: true }).click();
+    await execute.click();
+    tally[picked] = (tally[picked] ?? 0) + 1;
+    steps += 1;
+    if (steps === 6) await shot(page, '10-local-in-progress');
+  }
+  await expect(over).toBeVisible();
+  const rows = await page.locator('table tbody tr').allInnerTexts();
+  await shot(page, '11-local-results');
+  return { ai: LOCAL_AI, humanSteps: steps, tally, results: rows.map((r) => r.replace(/\s+/g, ' ').trim()) };
+}
+
 const lobbySession = (page) =>
   page.evaluate(async (url) => (await fetch(url, { credentials: 'include' })).json(), `${LOBBY}/api/session`);
 
@@ -207,10 +290,11 @@ async function main() {
   const account = loadAccount();
   redacted.texts = [account.name, account.email];
   evidence.account = { registeredThisRun: account.isNew };
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: DESKTOP });
+  const browser = await ENGINES[BROWSER].launch();
+  const context = await browser.newContext({ viewport: BASE });
   try {
     const lobby = await context.newPage();
+    watch(lobby);
     await lobby.goto(LOBBY);
     await expect(lobby.locator('#grid article.card').first()).toBeVisible();
     await shot(lobby, '01-lobby-home');
@@ -253,6 +337,8 @@ async function main() {
     await expect(lobby.locator('#login-link')).toBeVisible();
     await shot(lobby, '08-lobby-logged-out');
     evidence.checks.logout = { gameStatus: 'signed-out', lobbySessionUser: session.user ?? null, lobbyShowsLogin: true };
+    phase = 'after-logout';
+    evidence.checks.localRace = await playLocal(game);
     evidence.result = 'pass';
   } catch (error) {
     evidence.result = 'fail';
@@ -264,6 +350,8 @@ async function main() {
   } finally {
     evidence.finishedAt = new Date().toISOString();
     evidence.screenshots = shots;
+    evidence.problems = problems;
+    evidence.problemCounts = Object.fromEntries(Object.entries(problems).map(([k, v]) => [k, v.length]));
     writeFileSync(`${DIR}/evidence.json`, `${JSON.stringify(evidence, null, 2)}\n`);
     console.log(JSON.stringify(evidence, null, 2));
     await browser.close();

@@ -2,7 +2,8 @@ import React from 'react';
 import styled from 'styled-components';
 
 // Import constants
-import { GAME_STATES } from '../utils/constants';
+import { GAME_STATES, TRACK_TYPES } from '../utils/constants';
+import { finishText } from '../lobby/raceLabels';
 
 const Container = styled.div`
   max-width: 800px;
@@ -131,6 +132,7 @@ const GameOver = ({ onStateChange, gameConfig }) => {
   // Extract results from gameConfig
   const results = gameConfig.results || [];
   const turns = gameConfig.turns || 0;
+  const trackLength = TRACK_TYPES[gameConfig.trackType]?.length ?? TRACK_TYPES.standard.length;
   
   /**
    * Handle returning to main menu
@@ -191,7 +193,7 @@ const GameOver = ({ onStateChange, gameConfig }) => {
               <RankCell rank={index + 1}>#{index + 1}</RankCell>
               <TableCell>玩家 {player.id}{player.isAI ? '（AI）' : ''}</TableCell>
               <TableCell>{player.character.name}</TableCell>
-              <TableCell>{player.position.toFixed(1)}</TableCell>
+              <TableCell>{finishText(player, trackLength)}</TableCell>
               <TableCell>{player.energy.toFixed(0)}%</TableCell>
             </TableRow>
           ))}
